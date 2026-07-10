@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Admin Dashboard') - Quản Lý Admin</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -390,6 +391,14 @@
             Tất cả sản phẩm
         </a>
     </li>
+    
+    <!-- Tồn kho -->
+    <li class="nav-item">
+        <a class="nav-link {{ request()->is('admin/inventory*') ? 'active' : '' }}" href="{{ route('admin.inventory.index') }}">
+            <i class="bi bi-boxes"></i>
+            Quản lý Tồn kho
+        </a>
+    </li>
 
     <!-- Danh mục -->
     <li class="nav-item">
@@ -415,27 +424,27 @@
         </a>
     </li>
 
-    <!-- User -->
+    <!-- Người Dùng -->
     <li class="nav-item">
         <a class="nav-link {{ request()->is('admin/user*') ? 'active' : '' }}" href="{{ route('admin.user.index') }}">
             <i class="bi bi-people"></i>
-            User
+            Người Dùng
         </a>
     </li>
 
-    <!-- Contact -->
+    <!-- Liên Hệ -->
     <li class="nav-item">
         <a class="nav-link {{ request()->is('admin/contact*') ? 'active' : '' }}" href="{{ route('admin.contact.index') }}">
             <i class="bi bi-envelope"></i>
-            Contact
+            Liên Hệ
         </a>
     </li>
 
-    <!-- Post -->
+    <!-- Bài viết -->
     <li class="nav-item">
         <a class="nav-link {{ request()->is('admin/post*') ? 'active' : '' }}" href="{{ route('admin.post.index') }}">
             <i class="bi bi-file-earmark-text"></i>
-            Post
+            Bài Viết
         </a>
     </li>
 
@@ -447,11 +456,27 @@
         </a>
     </li>
 
-    <!-- Topic -->
+    <!-- Chủ Đề -->
     <li class="nav-item">
         <a class="nav-link {{ request()->is('admin/topic*') ? 'active' : '' }}" href="{{ route('admin.topic.index') }}">
             <i class="bi bi-journal-text"></i>
-            Topic
+            Chủ Đề
+        </a>
+    </li>
+
+    <!-- Voucher -->
+    <li class="nav-item">
+        <a class="nav-link {{ request()->is('admin/voucher*') ? 'active' : '' }}" href="{{ route('admin.voucher.index') }}">
+            <i class="bi bi-ticket-perforated"></i>
+            Voucher
+        </a>
+    </li>
+
+    <!-- Brand -->
+    <li class="nav-item">
+        <a class="nav-link {{ request()->is('admin/brand*') ? 'active' : '' }}" href="{{ route('admin.brand.index') }}">
+            <i class="bi bi-shop"></i>
+            Shop / Brand
         </a>
     </li>
             </ul>

@@ -24,14 +24,16 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fullname' => 'required',
-            'email' => 'required|email|unique:users',
-            'phone' => 'required',
-            'username' => 'required|unique:users',
+            'fullname' => 'required|max:255',
+            'email' => ['required', new \App\Rules\ValidEmail(true)],
+            'phone' => ['required', new \App\Rules\ValidPhone(true)],
+            'username' => 'required|unique:users,username|max:100',
             'password' => 'required|min:6',
-            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp',
-            'roles' => 'required|in:admin,user', // chỉ cho phép admin hoặc user
-            'status' => 'required|in:1,2'       // chỉ cho phép 1 hoặc 2
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'roles' => 'required|in:admin,customer',
+            'address' => 'nullable|string|max:500',
+            'gender' => 'required|string|max:20',
+            'status' => 'required|in:1,2'
         ];
     }
     

@@ -15,12 +15,27 @@ class OrderController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $orders = Order::orderBy('created_at', 'DESC')
-            ->select("id","user_id","name", "email", "phone", "address", "status")
+        $query = Order::query()
             ->with(['user'])
-            ->paginate(5);
+            ->select("id", "user_id", "name", "email", "phone", "address", "status", "created_at");
+
+        // Apply filters only if they are present (Logic: AND)
+        $query->when($request->input('query'), function ($q, $searchTerm) {
+            return $q->where('name', 'LIKE', "%{$searchTerm}%");
+        });
+
+        $query->when($request->input('start_date'), function ($q, $startDate) {
+            return $q->whereDate('created_at', '>=', $startDate);
+        });
+
+        $query->when($request->input('end_date'), function ($q, $endDate) {
+            return $q->whereDate('created_at', '<=', $endDate);
+        });
+
+        $orders = $query->orderBy('created_at', 'DESC')->paginate(10);
+        
         return view('backend.order.index', compact('orders'));
     }
 
@@ -31,7 +46,9 @@ class OrderController extends Controller
      */
     public function create()
     {
-        return view('backend.order.create');
+        $products = \App\Models\Product::with('variants')->where('status', 1)->get();
+        $users = \App\Models\User::where('status', 1)->get();
+        return view('backend.order.create', compact('products', 'users'));
     }
 
     /**
@@ -42,7 +59,68 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
-        // xử lý thêm
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'phone' => ['required', new \App\Rules\ValidPhone(false)],
+            'email' => ['nullable', new \App\Rules\ValidEmail(false)],
+            'address' => 'required|string',
+            'status' => 'required|integer',
+            'order_items' => 'required|string'
+        ]);
+
+        $orderItems = json_decode($request->order_items, true);
+        if (empty($orderItems)) {
+            return redirect()->back()->with('message', ['type' => 'danger', 'msg' => 'Đơn hàng phải có ít nhất một sản phẩm!']);
+        }
+
+        $order = new Order();
+        $order->user_id = Auth::id() ?? 1; // Or link to the selected user if applicable
+        $order->name = $request->name;
+        $order->phone = $request->phone;
+        $order->email = $request->email;
+        $order->address = $request->address;
+        $order->note = $request->note;
+        $order->status = $request->status;
+        $order->payment = $request->payment_method ?? 'cod';
+        $order->shipping_fee = $request->shipping_fee ?? 0;
+        $order->created_at = now();
+        $order->updated_at = now();
+        $order->updated_by = Auth::id() ?? 1;
+        $order->created_by = Auth::id() ?? 1;
+
+        if ($order->save()) {
+            foreach ($orderItems as $item) {
+                $detail = new \App\Models\Orderdetail();
+                $detail->order_id = $order->id;
+                
+                // Handle product/variant ID
+                if (strpos($item['id'], 'p-') === 0) {
+                    $detail->product_id = str_replace('p-', '', $item['id']);
+                } else {
+                    // It's a variant ID, we should store it too if the schema supports it
+                    // For now, let's assume we store the product ID associated with the variant
+                    $variant = \App\Models\ProductVariant::find($item['id']);
+                    $detail->product_id = $variant->product_id;
+                    // You might want a variant_id column in orderdetail table
+                }
+                
+                $detail->qty = $item['qty'];
+                $detail->price = $item['price'];
+                $detail->discount = 0; // Set default discount
+                $detail->amount = $item['price'] * $item['qty'];
+                $detail->meta = $item['variant'] ?? null; // Store variant info
+                $detail->save();
+            }
+            // Log initial status
+            \App\Models\OrderHistory::create([
+                'order_id' => $order->id,
+                'status' => $order->status,
+                'note' => 'Khách hàng đặt đơn',
+                'created_by' => Auth::id() ?? 1
+            ]);
+            return redirect()->route('admin.order.index')->with('message', ['type' => 'success', 'msg' => 'Tạo đơn hàng thành công!']);
+        }
+        return redirect()->back()->with('message', ['type' => 'danger', 'msg' => 'Tạo đơn hàng thất bại!']);
     }
 
     /**
@@ -53,7 +131,7 @@ class OrderController extends Controller
      */
     public function show(string $id)
     {
-        $orders = Order::where('id', $id)->first();
+        $orders = Order::with(['user', 'details.product', 'histories.user', 'voucher'])->where('id', $id)->first();
         if ($orders == null) {
             return redirect()->back()->with('error', 'Không tồn tại mẫu tin');
         }
@@ -68,12 +146,13 @@ class OrderController extends Controller
      */
     public function edit(string $id)
     {
-        $orders = Order::find($id);
-        if (!$orders) {
+        $order = Order::with(['details.product'])->find($id);
+        if (!$order) {
             return redirect()->route('admin.order.index')
                 ->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
         }
-        return view('backend.order.edit', compact('orders'));
+        $products = \App\Models\Product::with('variants')->where('status', 1)->get();
+        return view('backend.order.edit', compact('order', 'products'));
     }
     
 
@@ -85,29 +164,41 @@ class OrderController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function update(Request $request, string $id)
-{
-    $request->validate([
-        'name' => 'required|string|max:255',
-        'email' => 'required|email|max:255',
-        'status' => 'required|in:1,2,3'
-    ]);
+    {
+        $request->validate([
+            'name'        => 'required|string|max:255',
+            'phone'       => ['required', new \App\Rules\ValidPhone(false)],
+            'email'       => ['nullable', new \App\Rules\ValidEmail(false)],
+            'address'     => 'required|string',
+        ]);
 
-    $order = Order::find($id);
-    if (!$order) {
+        $order = Order::find($id);
+        if (!$order) {
+            return redirect()->route('admin.order.index')
+                ->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
+        }
+
+        // Ngăn chặn chỉnh sửa đơn đã ở trạng thái cuối (Hủy / Hoàn hàng)
+        if (in_array((int)$order->status, [Order::STATUS_DA_HUY, Order::STATUS_HOAN_HANG])) {
+            return redirect()->route('admin.order.index')
+                ->with('message', ['type' => 'warning', 'msg' => 'Đơn hàng đã Hủy / Hoàn hàng, không thể chỉnh sửa!']);
+        }
+
+        // Update main order
+        $order->name     = $request->input('name');
+        $order->email    = $request->input('email');
+        $order->phone    = $request->input('phone');
+        $order->address  = $request->input('address');
+        $order->note     = $request->input('note');
+        $order->payment  = $request->payment_method ?? 'cod';
+        $order->shipping_fee = $request->shipping_fee ?? 0;
+        $order->updated_by   = Auth::id() ?? 1;
+        $order->updated_at   = now();
+        $order->save();
+
         return redirect()->route('admin.order.index')
-            ->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
+            ->with('message', ['type' => 'success', 'msg' => 'Cập nhật đơn hàng thành công!']);
     }
-
-    $order->name = $request->input('name');
-    $order->email = $request->input('email');
-    $order->status = (int)$request->status;
-    $order->updated_by = Auth::id() ?? 1;
-    $order->updated_at = now();
-    $order->save();
-
-    return redirect()->route('admin.order.index')
-        ->with('message', ['type' => 'success', 'msg' => 'Cập nhật đơn hàng thành công!']);
-}
 
 
     /**
@@ -137,22 +228,119 @@ class OrderController extends Controller
         return view('backend.order.trash', compact('orders'));
     }
 
+    public function changeStatus(Request $request, string $id)
+    {
+        $order = Order::with('details')->find($id);
+        if (!$order) {
+            return response()->json(['success' => false, 'message' => 'Đơn hàng không tồn tại'], 404);
+        }
+
+        $newStatus = (int)$request->status;
+        $oldStatus = (int)$order->status;
+
+        // Validation for final states
+        if (in_array($oldStatus, [Order::STATUS_DA_HUY, Order::STATUS_HOAN_HANG])) {
+            return response()->json(['success' => false, 'message' => 'Không thể thay đổi trạng thái của đơn hàng đã Hủy hoặc Hoàn hàng'], 400);
+        }
+
+        // Logic check: No skipping steps (except for Cancel)
+        if ($newStatus != Order::STATUS_DA_HUY) {
+            if ($newStatus == Order::STATUS_DA_XAC_NHAN && $oldStatus != Order::STATUS_CHO_XAC_NHAN) {
+                return response()->json(['success' => false, 'message' => 'Trạng thái không hợp lệ theo quy trình'], 400);
+            }
+            if ($newStatus == Order::STATUS_DANG_GIAO && $oldStatus != Order::STATUS_DA_XAC_NHAN) {
+                return response()->json(['success' => false, 'message' => 'Chỉ có thể chuyển sang Đang giao từ trạng thái Đã xác nhận'], 400);
+            }
+            if ($newStatus == Order::STATUS_DA_GIAO && $oldStatus != Order::STATUS_DANG_GIAO) {
+                return response()->json(['success' => false, 'message' => 'Chỉ có thể chuyển sang Đã giao từ trạng thái Đang giao'], 400);
+            }
+            if ($newStatus == Order::STATUS_HOAN_HANG && $oldStatus != Order::STATUS_DA_GIAO) {
+                return response()->json(['success' => false, 'message' => 'Chỉ có thể Hoàn hàng từ trạng thái Đã giao'], 400);
+            }
+        }
+
+        // Action: Deduct Stock
+        if ($newStatus == Order::STATUS_DA_XAC_NHAN && $oldStatus == Order::STATUS_CHO_XAC_NHAN) {
+            foreach ($order->details as $detail) {
+                $product = \App\Models\Product::find($detail->product_id);
+                if ($product) {
+                    // Check if enough stock (optional but recommended)
+                    if ($product->qty < $detail->qty) {
+                        return response()->json(['success' => false, 'message' => 'Sản phẩm ' . $product->name . ' không đủ tồn kho'], 400);
+                    }
+                    $product->decrementStock($detail->qty, null, 'Xác nhận đơn hàng #' . $order->id);
+                }
+            }
+        }
+
+        // Action: Restore Stock on Cancel
+        if ($newStatus == Order::STATUS_DA_HUY) {
+            if ($oldStatus >= Order::STATUS_DA_XAC_NHAN && $oldStatus <= Order::STATUS_DA_GIAO) {
+                // If it was already confirmed, restore stock
+                foreach ($order->details as $detail) {
+                    $product = \App\Models\Product::find($detail->product_id);
+                    if ($product) {
+                        $product->incrementStock($detail->qty, null, 'Hủy đơn hàng #' . $order->id);
+                    }
+                }
+            }
+            $order->cancel_reason = $request->reason ?? 'Hủy bởi Admin';
+        }
+
+        // Action: Return Goods
+        if ($newStatus == Order::STATUS_HOAN_HANG) {
+            $returnType = $request->return_type ?? 'normal'; // 'normal' or 'damaged'
+            $order->return_reason = $request->reason ?? 'Khách hàng trả hàng';
+            $order->return_type = $returnType;
+
+            foreach ($order->details as $detail) {
+                $product = \App\Models\Product::find($detail->product_id);
+                if ($product) {
+                    if ($returnType == 'damaged') {
+                        $product->addDefective($detail->qty, null, 'Hoàn hàng (Hàng lỗi) từ đơn #' . $order->id);
+                    } else {
+                        $product->incrementStock($detail->qty, null, 'Hoàn hàng (Về kho) từ đơn #' . $order->id);
+                    }
+                }
+            }
+        }
+
+        $order->status = $newStatus;
+        $order->updated_by = Auth::id() ?? 1;
+        $order->updated_at = now();
+        
+        if ($order->save()) {
+            // Log the change
+            \App\Models\OrderHistory::create([
+                'order_id' => $order->id,
+                'status' => $newStatus,
+                'note' => $request->reason ?? 'Admin cập nhật trạng thái',
+                'created_by' => Auth::id() ?? 1
+            ]);
+            return response()->json(['success' => true, 'message' => 'Cập nhật trạng thái thành công']);
+        }
+        return response()->json(['success' => false, 'message' => 'Cập nhật thất bại'], 500);
+    }
+
     public function status(string $id)
     {
+        // This method is for simple toggles in the list view, but given the complex rules,
+        // it might be better to just redirect to the show page or limit its action.
         $order = Order::find($id);
         if($order == null) {
             return redirect()->route('admin.order.index')
                 ->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
         }
 
-        // Chuyển đổi trạng thái
-        $order->status = ($order->status == 1) ? 2 : 1;
-        $order->updated_by = Auth::id() ?? 1;
-        $order->updated_at = date('Y-m-d H:i:s');
-        $order->save();
+        // For simplicity in list view, only allow 0 -> 1
+        if ($order->status == Order::STATUS_CHO_XAC_NHAN) {
+            // Re-using changeStatus logic by simulating a request might be better, 
+            // but let's just do a basic version here or redirect.
+            return redirect()->route('admin.order.show', $id)->with('info', 'Vui lòng xác nhận trạng thái trong chi tiết đơn hàng');
+        }
 
         return redirect()->route('admin.order.index')
-            ->with('message', ['type' => 'success', 'msg' => 'Thay đổi trạng thái thành công!']);
+            ->with('message', ['type' => 'warning', 'msg' => 'Không thể thay đổi trạng thái nhanh cho đơn hàng này!']);
     }
     public function delete(string $id) {
         $orders = Order::find($id);

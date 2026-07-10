@@ -15,10 +15,9 @@ class UpdateBannerRequest extends FormRequest
     {
         return [
             'name' => 'required|max:255',
-            'link' => 'required',
-            'image' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
+            'link' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'position' => 'required',
-            'sort_order' => 'required',
             'status' => 'required|in:1,2'
         ];
     }

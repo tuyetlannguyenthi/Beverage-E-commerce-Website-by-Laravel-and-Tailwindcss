@@ -11,10 +11,10 @@ class ProductNew extends Component
     {
         // Lấy sản phẩm mới
         $products = Product::where('status', 1)
-                         ->orderBy('created_at', 'DESC')
-                         ->limit(4)
-                         ->get();
-                         
+            ->orderBy('created_at', 'DESC')
+            ->limit(4)
+            ->get();
+
         return view('components.product-new', compact('products'));
     }
 }

@@ -8,13 +8,24 @@ use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $posts = Post::where('status', 1)
-                    ->orderBy('created_at', 'DESC')
-                    ->paginate(8);
+        $q = trim((string) $request->get('q', ''));
+        $query = Post::where('status', 1);
+
+        if ($q !== '') {
+            $query->where(function ($w) use ($q) {
+                $w->where('title', 'like', "%$q%")
+                  ->orWhere('description', 'like', "%$q%")
+                  ->orWhere('content', 'like', "%$q%");
+            });
+        }
+
+        $posts = $query->orderBy('created_at', 'DESC')
+                    ->paginate(8)
+                    ->appends($request->query());
                     
-        return view('frontend.post', compact('posts'));
+        return view('frontend.post', compact('posts', 'q'));
     }
     public function new()
     {

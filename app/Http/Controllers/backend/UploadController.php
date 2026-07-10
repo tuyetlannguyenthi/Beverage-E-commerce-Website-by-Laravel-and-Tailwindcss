@@ -13,45 +13,45 @@ class UploadController extends Controller
      */
     public function ckeditorUpload(Request $request)
     {
-        // CKEditor gửi file với field name = 'upload'
         if (!$request->hasFile('upload')) {
-            return response('No file uploaded', 400);
+            return response()->json(['uploaded' => 0, 'error' => ['message' => 'No file uploaded']], 400);
         }
 
         $file = $request->file('upload');
 
         if (!$file->isValid()) {
-            return response('Invalid upload', 422);
+            return response()->json(['uploaded' => 0, 'error' => ['message' => 'Invalid upload']], 422);
         }
 
-        // Chỉ cho phép các định dạng ảnh
         $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
         if (!in_array($file->getMimeType(), $allowed, true)) {
-            return response('Unsupported file type', 415);
+            return response()->json(['uploaded' => 0, 'error' => ['message' => 'Unsupported file type']], 415);
         }
 
-        // Đảm bảo thư mục tồn tại
         $uploadPath = public_path('images/ckeditor');
         if (!File::exists($uploadPath)) {
             File::makeDirectory($uploadPath, 0755, true);
         }
 
-        // Tạo tên file duy nhất
         $extension = $file->getClientOriginalExtension();
         $filename = date('YmdHis') . '_' . uniqid() . '.' . $extension;
-
-        // Lưu file vào public/images/ckeditor
         $file->move($uploadPath, $filename);
 
-        // URL public để trình duyệt load ảnh
         $url = asset('images/ckeditor/' . $filename);
 
-        // CKEditor yêu cầu trả về JS callback
-        $funcNum = $request->input('CKEditorFuncNum');
-        $message = ''; // có thể thêm thông báo lỗi/nội dung ở đây
+        // Check if request is from CKEditor dialog (uses CKEditorFuncNum) or Direct Paste (expects JSON)
+        if ($request->has('CKEditorFuncNum')) {
+            $funcNum = $request->input('CKEditorFuncNum');
+            $message = 'Tải ảnh lên thành công!';
+            $response = "<script>window.parent.CKEDITOR.tools.callFunction($funcNum, '$url', '$message');</script>";
+            return response($response)->header('Content-Type', 'text/html; charset=utf-8');
+        }
 
-        $response = "<script>window.parent.CKEDITOR.tools.callFunction($funcNum, '$url', '$message');</script>";
-
-        return response($response)->header('Content-Type', 'text/html; charset=utf-8');
+        // Return JSON for CKEditor 4 uploadimage plugin or CKEditor 5
+        return response()->json([
+            'uploaded' => 1,
+            'fileName' => $filename,
+            'url' => $url
+        ]);
     }
 }

@@ -20,8 +20,38 @@ class ContactController extends Controller
         return view('backend.contact.create');
     }
 
-    public function store(Request $request) {
-        // xử lý thêm
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|max:255',
+            'email' => ['required', new \App\Rules\ValidEmail(false)],
+            'phone' => ['required', new \App\Rules\ValidPhone(false)],
+            'title' => 'required|max:255',
+            'content' => 'required',
+            'status' => 'required|integer',
+        ], [
+            'name.required' => 'Vui lòng nhập họ tên',
+            'email.required' => 'Vui lòng nhập email',
+            'phone.required' => 'Vui lòng nhập số điện thoại',
+            'title.required' => 'Vui lòng nhập tiêu đề',
+            'content.required' => 'Vui lòng nhập nội dung',
+        ]);
+
+        $contact = new Contact();
+        $contact->name = $request->name;
+        $contact->email = $request->email;
+        $contact->phone = $request->phone;
+        $contact->title = $request->title;
+        $contact->content = $request->content;
+        $contact->user_id = Auth::id() ?? 0;
+        $contact->reply_id = 0;
+        $contact->created_by = Auth::id() ?? 1;
+        $contact->status = $request->status;
+        
+        if ($contact->save()) {
+            return redirect()->route('admin.contact.index')->with('success', 'Thêm liên hệ thành công');
+        }
+        return redirect()->back()->with('error', 'Thêm liên hệ thất bại');
     }
 
     public function show(string $id)
@@ -39,7 +69,7 @@ class ContactController extends Controller
         return view('backend.contact.edit', compact('contact'));
     }
 
-    public function update(Request $request, string $id)
+    public function update(\App\Http\Requests\UpdateContactRequest $request, string $id)
     {
         $contact = Contact::where('id', $id)->first();
         $contact->name = $request->name;

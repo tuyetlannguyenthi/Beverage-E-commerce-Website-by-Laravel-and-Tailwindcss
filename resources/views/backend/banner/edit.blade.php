@@ -1,123 +1,119 @@
-<x-layout-admin>
-    <x-slot:title>
-        Chỉnh sửa Banner
-    </x-slot>
-    <div>
-        <form action="{{ route('admin.banner.update', ['banner' => $banner->id]) }}" method="post" enctype="multipart/form-data">
-            @csrf
-            @method('PUT')
-            <div class="flex justify-between items-start mb-3 p-3 gap-5 rounded-md border">
-                <h3 class="text-xl font-bold text-gray-900">Chỉnh sửa Banner</h3>
-                <div class="flex gap-3">
-                    <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
-                        Lưu
-                    </button>
-                    <a href="{{ route('admin.banner.index') }}" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-                        Quay lại
-                    </a>
-                </div>
+@extends('backend.layouts.app')
+
+@section('title', 'Chỉnh Sửa Banner')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h1 class="page-title">Chỉnh Sửa Banner</h1>
+                <p class="page-subtitle">Cập nhật thông tin banner: {{ $banner->name }}</p>
             </div>
-
-            <div class="grid grid-cols-3 gap-5">
-                <div class="col-span-2 bg-white p-4 rounded-md shadow">
-                    <div class="mb-4">
-                        <label for="name" class="block text-base font-medium text-gray-600">
-                            Tên banner <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="name"
-                            name="name"
-                            value="{{ old('name', $banner->name) }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('name'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('name') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="link" class="block text-base font-medium text-gray-600">
-                            Liên kết <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="link"
-                            name="link"
-                            value="{{ old('link', $banner->link) }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('link'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('link') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="description" class="block text-base font-medium text-gray-600">
-                            Mô tả
-                        </label>
-                        <textarea 
-                            id="description"
-                            name="description"
-                            rows="3"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">{{ old('description', $banner->description) }}</textarea>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="image" class="block text-base font-medium text-gray-600">
-                            Hình ảnh <span class="text-red-500">*</span>
-                        </label>
-                        <input type="file" 
-                            id="image"
-                            name="image"
-                            class="mt-1 block w-full">
-                        @if ($errors->has('image'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('image') }}</div>
-                        @endif
-                        @if($banner->image)
-                            <div class="mt-2">
-                                <img src="{{ asset('images/banner/'.$banner->image) }}" alt="Current Image" class="w-32 h-32 object-cover">
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="col-span-1 bg-white p-4 rounded-md shadow">
-                    <div>
-                        <label for="position" class="block text-base font-medium text-gray-600">
-                            Vị trí <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="position"
-                            name="position"
-                            value="{{ old('position', $banner->position) }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                    </div>
-
-                    <div>
-                        <label for="sort_order" class="block text-base font-medium text-gray-600">
-                            Sắp xếp <span class="text-red-500">*</span>
-                        </label>
-                        <select id="sort_order"
-                            name="sort_order"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            @foreach($banners as $item)
-                                <option value="{{ $item->id }}" {{ $banner->sort_order == $item->id ? 'selected' : '' }}>
-                                    Sau: {{ $item->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="status" class="block text-base font-medium text-gray-600">
-                            Trạng thái
-                        </label>
-                        <select id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            <option value="2" {{ $banner->status == 2 ? 'selected' : '' }}>Chưa xuất bản</option>
-                            <option value="1" {{ $banner->status == 1 ? 'selected' : '' }}>Xuất bản</option>
-                        </select>
-                    </div>
-                </div>
+            <div class="col-auto">
+                <a href="{{ route('admin.banner.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Quay lại
+                </a>
             </div>
-        </form>
+        </div>
     </div>
-</x-layout-admin>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-pencil me-2"></i>Thông tin Banner</h5>
+        </div>
+        <div class="card-body">
+            <form action="{{ route('admin.banner.update', $banner->id) }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Tên Banner <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name"
+                                   value="{{ old('name', $banner->name) }}" required>
+                            @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Mô tả</label>
+                            <textarea class="form-control" id="description" name="description" rows="3">{{ old('description', $banner->description) }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="image" class="form-label">Hình ảnh</label>
+                            <input type="file" class="form-control" id="image" name="image" accept="image/*">
+                            <small class="text-muted">Để trống nếu không muốn thay đổi hình.</small>
+                            @error('image')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+
+                            <div class="mt-3 text-center" id="imagePreview"
+                                 style="{{ $banner->image ? '' : 'display:none;' }}">
+                                @if($banner->image)
+                                    <img src="{{ asset('images/banner/' . $banner->image) }}"
+                                         alt="{{ $banner->name }}"
+                                         id="previewImg"
+                                         class="img-thumbnail"
+                                         style="max-width:100%;max-height:300px;object-fit:contain;">
+                                @else
+                                    <img src="" alt="Preview" id="previewImg" class="img-thumbnail"
+                                         style="max-width:100%;max-height:300px;object-fit:contain;">
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="fw-bold mb-3">Cài đặt Banner</h6>
+                                <div class="mb-3">
+                                    <label for="position" class="form-label">Vị trí <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="position" name="position"
+                                           value="{{ old('position', $banner->position) }}" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="sort_order" class="form-label">Thứ tự</label>
+                                    <input type="number" class="form-control" id="sort_order" name="sort_order"
+                                           value="{{ old('sort_order', $banner->sort_order) }}" min="0">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="status" class="form-label">Trạng thái</label>
+                                    <select class="form-select" id="status" name="status">
+                                        <option value="1" {{ old('status', $banner->status) == 1 ? 'selected' : '' }}>Hoạt động</option>
+                                        <option value="2" {{ old('status', $banner->status) == 2 ? 'selected' : '' }}>Ẩn</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-end border-top pt-3">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-save me-2"></i>Cập nhật
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+document.getElementById('image').addEventListener('change', function() {
+    if (this.files && this.files[0]) {
+        const reader = new FileReader();
+        const preview = document.getElementById('imagePreview');
+        reader.onload = e => {
+            document.getElementById('previewImg').src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(this.files[0]);
+    }
+});
+</script>
+@endpush

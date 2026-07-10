@@ -1,73 +1,96 @@
+@extends('backend.layouts.app')
 
-<x-layout-admin>
-    <div class="bg-white rounded-lg shadow-md">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-        <div class="p-4 bcontact-b bcontact-gray-200">
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-800">Thùng Rác Liên Hệ</h2>
-                <div class="space-x-2">
-                    <a href="{{ route('admin.contact.index') }}" class="px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 inline-flex items-center">
-                        <i class="fa-sharp fa-solid fa-arrow-rotate-left" style="color: #f5f8f9;"></i>
-                        Về danh sách
-                    </a>
-                </div>
+@section('title', 'Thùng Rác Liên Hệ')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h1 class="page-title">Thùng Rác Liên Hệ</h1>
+                <p class="page-subtitle">Danh sách các liên hệ đã xóa tạm thời</p>
+            </div>
+            <div class="col-auto">
+                <a href="{{ route('admin.contact.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Quay lại danh sách
+                </a>
             </div>
         </div>
+    </div>
 
-        {{-- Table --}}
-        <div class="p-4">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="w-12 px-4 py-3 text-center">#</th>
-                      
-                        <th class="px-4 py-3 text-left">Tên</th>
-                        <th class="px-4 py-3 text-left">Email</th>
-                        <th class="px-4 py-3 text-left">Phone</th>
-                        <th class="px-4 py-3 text-left">Tiêu Đề</th>
-                        <th class="px-4 py-3 text-left">Nội Dung </th>
-                        <th class="px-4 py-3 text-left">Ngày Gởi </th>
-                        <th class="w-48 px-4 py-3 text-center">Chức năng</th>
-                        <th class="w-20 px-4 py-3 text-center">ID</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($contacts as $contact)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-center">
-                            <input type="checkbox" class="rounded bcontact-gray-300">
-                        </td>
-                        
-                        <td class="px-4 py-3">{{ $contact->name }}</td>
-                        <td class="px-4 py-3">{{ $contact->email }}</td>
-                        <td class="px-4 py-3">{{ $contact->phone }}</td>
-                        <td class="px-4 py-3">{{ $contact->title }}</td>
-                        <td class="px-4 py-3">{{ $contact->content }}</td>
-                        <td class="px-4 py-3">{{ $contact->created_at }}</td>
-         
-                        <td class="px-4 py-3 text-center space-x-2">
-                            <a href="{{ route('admin.contact.restore', ['contact' => $contact->id]) }}" 
-                                class="inline-flex p-1 bg-blue-600 text-white rounded hover:opacity-75">
-                                <i class="fa-sharp fa-solid fa-arrow-rotate-left"></i>
-                            </a>                
-                            <form action="{{ route('admin.contact.destroy', ['contact'=>$contact->id])}}" class="inline" method="post">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="bg-red-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </form>
-                        </td>
-                        <td class="px-4 py-3 text-center">{{ $contact->id }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4 rounded-lg">
+            <i class="bi bi-check2-circle me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
+    @endif
 
-        {{-- Pagination --}}
-        <div class="p-4 bcontact-t bcontact-gray-200">
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-trash me-2"></i>Liên hệ đã xóa</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th width="60">ID</th>
+                            <th>Tên</th>
+                            <th>Email</th>
+                            <th>Tiêu đề</th>
+                            <th width="160">Ngày gửi</th>
+                            <th width="200" class="text-center">Chức năng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($contacts as $contact)
+                        <tr>
+                            <td class="cell-strong">{{ $contact->id }}</td>
+                            <td class="fw-bold text-muted">{{ $contact->name }}</td>
+                            <td>{{ $contact->email }}</td>
+                            <td>{{ Str::limit($contact->title, 40) }}</td>
+                            <td>
+                                <small class="text-muted">
+                                    {{ $contact->created_at ? $contact->created_at->format('d/m/Y H:i') : '—' }}
+                                </small>
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group" role="group">
+                                    <a href="{{ route('admin.contact.restore', $contact->id) }}"
+                                       class="btn btn-outline-success btn-icon" title="Khôi phục">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </a>
+                                    <form action="{{ route('admin.contact.destroy', $contact->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-outline-danger btn-icon" 
+                                                onclick="return confirm('Xóa vĩnh viễn liên hệ này? Hành động này không thể hoàn tác.')"
+                                                title="Xóa vĩnh viễn">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <div class="text-muted">
+                                    <i class="bi bi-trash display-4"></i>
+                                    <h5 class="mt-3">Thùng rác trống</h5>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if($contacts->hasPages())
+        <div class="card-footer">
             {{ $contacts->links() }}
         </div>
+        @endif
     </div>
-</x-layout-admin>
+</div>
+@endsection

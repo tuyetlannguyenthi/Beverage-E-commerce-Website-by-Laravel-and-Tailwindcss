@@ -1,84 +1,112 @@
-<x-layout-admin>
-    <div class="bg-white rounded-lg shadow-md">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-        <div class="p-4 border-b border-gray-200">
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-800">Quản lý Chủ Đề</h2>
-                <div class="space-x-2">
-                    <a href="{{ route('admin.topic.create') }}" class="px-3 py-2 bg-green-500 text-white rounded hover:bg-green-600 inline-flex items-center">
-                        <i class="fa-solid fa-plus mr-2"></i>
-                        Thêm
-                    </a>
-                    <a href="{{ route('admin.topic.trash') }}" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 inline-flex items-center">
-                        <i class="fa-solid fa-trash mr-2"></i>
-                        Thùng rác
-                    </a>
-                </div>
+@extends('backend.layouts.app')
+
+@section('title', 'Quản lý Chủ Đề')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h1 class="page-title">Quản lý Chủ Đề</h1>
+                <p class="page-subtitle">Quản lý chủ đề bài viết</p>
+            </div>
+            <div class="col-auto d-flex gap-2">
+                <a href="{{ route('admin.topic.create') }}" class="btn btn-success">
+                    <i class="bi bi-plus-lg me-2"></i>Thêm Chủ Đề
+                </a>
+                <a href="{{ route('admin.topic.trash') }}" class="btn btn-danger">
+                    <i class="bi bi-trash me-2"></i>Thùng Rác
+                </a>
             </div>
         </div>
-
-        {{-- Table --}}
-        <div class="p-4">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="w-12 px-4 py-3 text-center">#</th>
-                
-                        <th class="px-4 py-3 text-left">Tên Chủ Đề</th>
-                        <th class="px-4 py-3 text-left">Slug</th>
-                        <th class="w-48 px-4 py-3 text-center">Chức năng</th>
-                        <th class="w-20 px-4 py-3 text-center">ID</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($topics as $topic)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-center">
-                            <input type="checkbox" class="rounded border-gray-300">
-                        </td>
-                        
-                        <td class="px-4 py-3">{{ $topic->name }}</td>
-                        <td class="px-4 py-3">{{ $topic->slug }}</td>
-                        <td class="px-4 py-3 text-center space-x-2">
-                            {{-- Status button --}}
-                            @if ($topic->status==1)
-                                <a href="{{ route('admin.topic.status', ['topic'=>$topic->id]) }}" class="inline-flex p-1 bg-green-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-toggle-on"></i>
-                                </a>
-                            @else
-                                <a href="{{ route('admin.topic.status', ['topic'=>$topic->id]) }}" class="inline-flex p-1 bg-red-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-toggle-off"></i>
-                                </a>
-                            @endif
-
-                            {{-- Show button --}}
-                            <a href="{{ route('admin.topic.show', ['topic' => $topic->id]) }}" 
-                                class="inline-flex p-1 bg-green-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-eye"></i>
-                            </a>
-
-                            {{-- Edit button --}}
-                            <a href="{{ route('admin.topic.edit', ['topic' => $topic->id]) }}" 
-                                class="inline-flex p-1 bg-yellow-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-edit"></i>
-                            </a>
-
-                            {{-- Delete button --}}
-                            <a href="{{ route('admin.topic.delete', ['topic' => $topic->id]) }}" 
-                                class="inline-flex p-1 bg-red-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-trash"></i>
-                            </a>
-                        </td>
-                        <td class="px-4 py-3 text-center">{{ $topic->id }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-
-        {{-- Pagination --}}
-        <div class="p-4 border-t border-gray-200">
-            {{ $topics->links() }}
-        </div>
     </div>
-</x-layout-admin>
+
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-journal-text me-2"></i>Danh sách chủ đề
+                <span class="badge bg-primary ms-2">{{ $topics->total() }}</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th width="60">ID</th>
+                            <th>Tên Chủ Đề</th>
+                            <th>Slug</th>
+                            <th width="120">Trạng thái</th>
+                            <th width="200">Chức năng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($topics as $topic)
+                        <tr>
+                            <td class="cell-strong">{{ $topic->id }}</td>
+                            <td class="fw-bold">{{ $topic->name }}</td>
+                            <td><small class="text-muted">{{ $topic->slug }}</small></td>
+                            <td>
+                                @if($topic->status == 1)
+                                    <span class="status-text status-active"><i class="bi bi-circle-fill me-1"></i>Hoạt động</span>
+                                @else
+                                    <span class="status-text status-inactive"><i class="bi bi-circle-fill me-1"></i>Ẩn</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ route('admin.topic.show', $topic->id) }}"
+                                       class="btn btn-outline-info btn-icon" title="Xem">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ route('admin.topic.edit', $topic->id) }}"
+                                       class="btn btn-outline-warning btn-icon" title="Sửa">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{{ route('admin.topic.status', $topic->id) }}"
+                                       class="btn btn-outline-secondary btn-icon" title="Đổi trạng thái">
+                                        <i class="bi bi-toggle-on"></i>
+                                    </a>
+                                    <a href="{{ route('admin.topic.delete', $topic->id) }}"
+                                       class="btn btn-outline-danger btn-icon"
+                                       onclick="return confirm('Xóa chủ đề \"{{ $topic->name }}\"?')"
+                                       title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="5" class="text-center py-5">
+                                <div class="text-muted">
+                                    <i class="bi bi-journal-text display-4"></i>
+                                    <h5 class="mt-3">Không có chủ đề nào</h5>
+                                    <a href="{{ route('admin.topic.create') }}" class="btn btn-primary mt-2">
+                                        <i class="bi bi-plus-lg me-2"></i>Thêm chủ đề
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if($topics->hasPages())
+        <div class="card-footer">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-muted">Hiển thị {{ $topics->firstItem() }} đến {{ $topics->lastItem() }} / {{ $topics->total() }}</div>
+                {{ $topics->links() }}
+            </div>
+        </div>
+        @endif
+    </div>
+</div>
+@endsection

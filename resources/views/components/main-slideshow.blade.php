@@ -1,78 +1,85 @@
-<div class="relative rounded-2xl overflow-hidden" id="heroSlider">
-    <!-- Slideshow container -->
-    <div class="overflow-hidden relative">
-        <div class="flex transition-transform duration-500 ease-in-out" id="slider">
+<div class="relative w-full overflow-hidden" id="heroSlider">
+    <div class="overflow-hidden relative w-full">
+        <div class="flex transition-transform duration-700 cubic-bezier(0.4, 0, 0.2, 1)" id="slider">
             @foreach($banners as $banner)
                 <div class="min-w-full relative">
                     <img src="{{ asset('images/banner/' . $banner->image) }}" 
                          alt="{{ $banner->name }}"
-                         class="w-full h-[360px] md:h-[420px] lg:h-[480px] object-cover select-none" loading="lazy">
-                    <div class="absolute inset-0 bg-gradient-to-b from-black/0 via-black/0 to-black/20 pointer-events-none"></div>
+                         class="w-full h-auto min-h-[400px] md:min-h-[600px] lg:min-h-[750px] object-cover select-none block" 
+                         loading="lazy">
+                    
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none"></div>
                 </div>
             @endforeach
         </div>
     </div>
 
-    <!-- Navigation buttons -->
-    <button class="absolute left-4 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-2 rounded-full shadow" 
+    <button class="absolute left-6 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/90 backdrop-blur-md p-4 rounded-full shadow-2xl transition-all group" 
             onclick="moveSlide(-1)" aria-label="Slide trước">
-        <i class="fas fa-chevron-left text-white text-xl"></i>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white group-hover:text-black transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
     </button>
-    <button class="absolute right-4 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-2 rounded-full shadow"
+    <button class="absolute right-6 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/90 backdrop-blur-md p-4 rounded-full shadow-2xl transition-all group"
             onclick="moveSlide(1)" aria-label="Slide sau">
-        <i class="fas fa-chevron-right text-white text-xl"></i>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white group-hover:text-black transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
     </button>
 
-    <!-- Indicators -->
-    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-2">
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex space-x-3">
         @foreach($banners as $key => $banner)
-            <button class="indicator h-2 w-2 rounded-full bg-white/50 ring-1 ring-white/70 hover:bg-white transition-colors duration-200"
-                    onclick="currentSlide({{ $key }})" aria-label="Chuyển đến slide {{ $key + 1 }}"></button>
+            <button class="indicator h-1.5 transition-all duration-300 rounded-full bg-white/40 hover:bg-white"
+                    onclick="currentSlide({{ $key }})" aria-label="Slide {{ $key + 1 }}"></button>
         @endforeach
     </div>
 </div>
+
+<style>
+    /* Thanh indicator dài ra khi active giống các web cao cấp */
+    .indicator.active {
+        width: 2rem;
+        background-color: white !important;
+    }
+    .indicator:not(.active) {
+        width: 0.75rem;
+    }
+</style>
 
 <script>
 (() => {
     const slider = document.getElementById('slider');
     if (!slider) return;
 
-    const slides = slider.querySelectorAll(':scope > div');
     const indicators = document.querySelectorAll('#heroSlider .indicator');
-    const totalSlides = slides.length;
-    if (totalSlides === 0) return;
-
+    const totalSlides = {{ count($banners) }};
     let currentIndex = 0;
 
     function updateSlider() {
         slider.style.transform = `translateX(-${currentIndex * 100}%)`;
         indicators.forEach((ind, idx) => {
-            ind.classList.toggle('bg-white', idx === currentIndex);
-            ind.classList.toggle('bg-white/50', idx !== currentIndex);
-            ind.classList.toggle('scale-110', idx === currentIndex);
+            ind.classList.toggle('active', idx === currentIndex);
         });
     }
 
-    function move(direction) {
+    window.moveSlide = (direction) => {
         currentIndex = (currentIndex + direction + totalSlides) % totalSlides;
         updateSlider();
-    }
+    };
 
-    function goTo(index) {
+    window.currentSlide = (index) => {
         currentIndex = index;
         updateSlider();
-    }
+    };
 
-    // expose for buttons
-    window.moveSlide = move;
-    window.currentSlide = goTo;
-
-    // Auto slide with pause on hover
-    let timer = setInterval(() => move(1), 5000);
+    let timer = setInterval(() => window.moveSlide(1), 6000);
     const root = document.getElementById('heroSlider');
-    root?.addEventListener('mouseenter', () => { clearInterval(timer); });
-    root?.addEventListener('mouseleave', () => { timer = setInterval(() => move(1), 5000); });
+    root?.addEventListener('mouseenter', () => clearInterval(timer));
+    root?.addEventListener('mouseleave', () => {
+        clearInterval(timer);
+        timer = setInterval(() => window.moveSlide(1), 6000);
+    });
 
     updateSlider();
 })();
-</script> 
+</script>

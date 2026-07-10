@@ -4,6 +4,7 @@ namespace App\Http\Controllers\frontend;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\Product;
 use App\Models\ProductReview;
 
 class ProductReviewController extends Controller
@@ -16,10 +17,11 @@ class ProductReviewController extends Controller
             'author_name' => 'nullable|string|max:255',
         ]);
 
+        $product = Product::findOrFail($id);
         $user = session()->get('user_site');
 
         ProductReview::create([
-            'product_id' => $id,
+            'product_id' => $product->id,
             'user_id' => $user['id'] ?? null,
             'rating' => (int)$request->rating,
             'content' => $request->content,

@@ -1,138 +1,138 @@
-<x-layout-admin>
-    <x-slot:title>
-        Thêm mới Người dùng
-    </x-slot>
-    <div>
-        <form action="{{ route('admin.user.store') }}" method="post" enctype="multipart/form-data">
-            @csrf
-            <div class="flex justify-between items-start mb-3 p-3 gap-5 rounded-md border">
-                <h3 class="text-xl font-bold text-gray-900">Quản Lí Người dùng</h3>
-                <div class="flex gap-3">
-                    <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
-                        Lưu
-                    </button>
-                    <a href="{{ route('admin.user.index') }}" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-                        Quay lại
-                    </a>
-                </div>
-            </div>
+@extends('backend.layouts.app')
 
-            <div class="grid grid-cols-3 gap-5">
-                <div class="col-span-2 bg-white p-4 rounded-md shadow">
-                    <div class="mb-4">
-                        <label for="fullname" class="block text-base font-medium text-gray-600">
-                            Họ tên <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="fullname"
-                            name="fullname"
-                            value="{{ old('fullname') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('fullname'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('fullname') }}</div>
-                        @endif
-                    </div>
+@section('title', 'Thêm Người Dùng')
 
-                    <div class="mb-4">
-                        <label for="email" class="block text-base font-medium text-gray-600">
-                            Email <span class="text-red-500">*</span>
-                        </label>
-                        <input type="email" 
-                            id="email"
-                            name="email"
-                            value="{{ old('email') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('email'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('email') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="phone" class="block text-base font-medium text-gray-600">
-                            Số điện thoại <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="phone"
-                            name="phone"
-                            value="{{ old('phone') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('phone'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('phone') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="username" class="block text-base font-medium text-gray-600">
-                            Tên tài khoản <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="username"
-                            name="username"
-                            value="{{ old('username') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('username'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('username') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="password" class="block text-base font-medium text-gray-600">
-                            Mật khẩu <span class="text-red-500">*</span>
-                        </label>
-                        <input type="password" 
-                            id="password"
-                            name="password"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('password'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('password') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="thumbnail" class="block text-base font-medium text-gray-600">
-                            Hình ảnh
-                        </label>
-                        <input type="file" 
-                            id="thumbnail"
-                            name="thumbnail"
-                            class="mt-1 block w-full text-base text-gray-500
-                            file:mr-4 file:py-2 file:px-4
-                            file:rounded-md file:border-0
-                            file:text-sm file:font-semibold
-                            file:bg-indigo-50 file:text-indigo-700
-                            hover:file:bg-indigo-100">
-                        @if ($errors->has('thumbnail'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('thumbnail') }}</div>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="bg-white p-4 rounded-md shadow space-y-4">
-                    <div>
-                        <label for="roles" class="block text-base font-medium text-gray-600">
-                            Vai trò <span class="text-red-500">*</span>
-                        </label>
-                        <select id="roles"
-                            name="roles"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            <option value="customer">Customer</option>
-                            <option value="admin">Admin</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="status" class="block text-base font-medium text-gray-600">
-                            Trạng thái
-                        </label>
-                        <select id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            <option value="2">Chưa xuất bản</option>
-                            <option value="1">Xuất bản</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </form>
+@section('content')
+<div class="main-content">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">Thêm Người Dùng</h1>
+            <p class="page-subtitle">Tạo tài khoản mới cho hệ thống</p>
+        </div>
+        <a href="{{ route('admin.user.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Quay lại
+        </a>
     </div>
-</x-layout-admin>
+
+    <form action="{{ route('admin.user.store') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-person-badge me-2"></i>Thông tin tài khoản</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="fullname" class="form-label">Họ tên <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="fullname" name="fullname" value="{{ old('fullname') }}" required>
+                                @error('fullname') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="username" class="form-label">Tên đăng nhập <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="username" name="username" value="{{ old('username') }}" required>
+                                @error('username') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" required>
+                                @error('email') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label">Số điện thoại <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="phone" name="phone" value="{{ old('phone') }}" required>
+                                @error('phone') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-12">
+                                <label for="password" class="form-label">Mật khẩu <span class="text-danger">*</span></label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                                <small class="text-muted">Tối thiểu 6 ký tự</small>
+                                @error('password') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-12">
+                                <label for="address" class="form-label">Địa chỉ</label>
+                                <textarea class="form-control" id="address" name="address" rows="3">{{ old('address') }}</textarea>
+                                @error('address') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-gear me-2"></i>Cấu hình & Ảnh</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="roles" class="form-label">Vai trò <span class="text-danger">*</span></label>
+                            <select class="form-select" id="roles" name="roles" required>
+                                <option value="customer" {{ old('roles') == 'customer' ? 'selected' : '' }}>Khách hàng</option>
+                                <option value="admin" {{ old('roles') == 'admin' ? 'selected' : '' }}>Quản trị viên</option>
+                            </select>
+                            @error('roles') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="gender" class="form-label">Giới tính <span class="text-danger">*</span></label>
+                            <select class="form-select" id="gender" name="gender" required>
+                                <option value="Male" {{ old('gender') == 'Male' ? 'selected' : '' }}>Nam</option>
+                                <option value="Female" {{ old('gender') == 'Female' ? 'selected' : '' }}>Nữ</option>
+                                <option value="Other" {{ old('gender', 'Other') == 'Other' ? 'selected' : '' }}>Khác</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="membership_level" class="form-label">Hạng thành viên</label>
+                            <select class="form-select" id="membership_level" name="membership_level">
+                                <option value="bronze" {{ old('membership_level') == 'bronze' ? 'selected' : '' }}>Bronze (Đồng)</option>
+                                <option value="silver" {{ old('membership_level') == 'silver' ? 'selected' : '' }}>Silver (Bạc)</option>
+                                <option value="gold" {{ old('membership_level') == 'gold' ? 'selected' : '' }}>Gold (Vàng)</option>
+                                <option value="platinum" {{ old('membership_level') == 'platinum' ? 'selected' : '' }}>Platinum (Bạch kim)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Trạng thái <span class="text-danger">*</span></label>
+                            <select class="form-select" id="status" name="status" required>
+                                <option value="1" {{ old('status') == 1 ? 'selected' : '' }}>Hoạt động</option>
+                                <option value="2" {{ old('status') == 2 ? 'selected' : '' }}>Khóa</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="thumbnail" class="form-label">Ảnh đại diện</label>
+                            <input type="file" class="form-control" id="thumbnail" name="thumbnail" accept="image/*">
+                            <div class="mt-3 text-center" id="imagePreview" style="display:none;">
+                                <img src="" alt="Preview" class="img-thumbnail rounded-circle" style="width: 150px; height: 150px; object-fit: cover;">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-3 shadow-sm mt-3">
+                            <i class="bi bi-save2 me-2"></i>Lưu người dùng
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+document.getElementById('thumbnail').addEventListener('change', function() {
+    if (this.files && this.files[0]) {
+        const reader = new FileReader();
+        const preview = document.getElementById('imagePreview');
+        reader.onload = e => {
+            preview.querySelector('img').src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(this.files[0]);
+    }
+});
+</script>
+@endpush

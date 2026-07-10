@@ -1,96 +1,137 @@
-<x-layout-admin>
-    <div class="bg-white rounded-lg shadow-md">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-        <div class="p-4 buser-b buser-gray-200">
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-800">Quản lý User</h2>
-                <div class="space-x-2">
-                    <a href="{{ route('admin.user.create') }}" class="px-3 py-2 bg-green-500 text-white rounded hover:bg-green-600 inline-flex items-center">
-                        <i class="fa-solid fa-plus mr-2"></i>
-                        Thêm
-                    </a>
-                    <a href="{{ route('admin.user.trash') }}" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 inline-flex items-center">
-                        <i class="fa-solid fa-trash mr-2"></i>
-                        Thùng rác
-                    </a>
-                </div>
-            </div>
+@extends('backend.layouts.app')
+
+@section('title', 'Quản lý Người Dùng')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">Quản lý Người Dùng</h1>
+            <p class="page-subtitle">Danh sách thành viên và quản trị viên</p>
         </div>
-
-        {{-- Table --}}
-        <div class="p-4">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="w-12 px-4 py-3 text-center">#</th>
-                        <th class="w-32 px-4 py-3 text-left">Hình</th>
-                        <th class="px-4 py-3 text-left">Fullname</th>
-                        <th class="px-4 py-3 text-left">Username</th>
-                        <th class="px-4 py-3 text-left">Quyền</th>
-                        <th class="px-4 py-3 text-left">Email</th>
-                        <th class="px-4 py-3 text-left">Phone</th>
-                        <th class="px-4 py-3 text-left">Address</th>
-                        <th class="w-60 px-6 py-3 text-center">Chức năng</th>
-                        <th class="w-20 px-4 py-3 text-center">ID</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($users as $user)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-center">
-                            <input type="checkbox" class="rounded buser-gray-300">
-                        </td>
-                        <td class="px-4 py-3">
-                            <img src="{{ asset('images/user/' . $user->thumbnail) }}" alt="{{ $user->fullname.'.jpg' }}" 
-                                class="w-20 h-20 object-cover rounded">
-                        </td>
-                        <td class="px-4 py-3">{{ $user->fullname }}</td>
-                        <td class="px-4 py-3">{{ $user->username }}</td>
-                        <td class="px-4 py-3">{{ $user->roles }}</td>
-                        <td class="px-4 py-3">{{ $user->email }}</td>
-                        <td class="px-4 py-3">{{ $user->phone }}</td>
-                        <td class="px-4 py-3">{{ $user->address }}</td>
-         
-                        <td class="px-4 py-3 text-center space-x-2">
-                            {{-- Status button --}}
-                            @if ($user->status==1)
-                                <a href="{{ route('admin.user.status', ['user'=>$user->id]) }}" class="inline-flex p-1 bg-green-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-toggle-on"></i>
-                                </a>
-                            @else
-                                <a href="{{ route('admin.user.status', ['user'=>$user->id]) }}" class="inline-flex p-1 bg-red-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-toggle-off"></i>
-                                </a>
-                            @endif
-
-                            {{-- Show button --}}
-                            <a href="{{ route('admin.user.show', ['user' => $user->id]) }}" 
-                                class="inline-flex p-1 bg-green-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-eye"></i>
-                            </a>
-
-                            {{-- Edit button --}}
-                            <a href="{{ route('admin.user.edit', ['user' => $user->id]) }}" 
-                                class="inline-flex p-1 bg-yellow-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-edit"></i>
-                            </a>
-
-                            {{-- Delete button --}}
-                            <a href="{{ route('admin.user.delete', ['user' => $user->id]) }}" 
-                                class="inline-flex p-1 bg-red-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-trash"></i>
-                            </a>
-                        </td>
-                        <td class="px-4 py-3 text-center">{{ $user->id }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-
-        {{-- Pagination --}}
-        <div class="p-4 buser-t buser-gray-200">
-            {{ $users->links() }}
+        <div class="d-flex gap-2">
+            <a href="{{ route('admin.user.create') }}" class="btn btn-primary">
+                <i class="bi bi-person-plus me-2"></i>Thêm người dùng
+            </a>
+            <a href="{{ route('admin.user.trash') }}" class="btn btn-outline-danger">
+                <i class="bi bi-trash3 me-2"></i>Thùng rác
+            </a>
         </div>
     </div>
-</x-layout-admin>
+
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4 rounded-lg" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    <!-- Search and Filter -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form action="{{ route('admin.user.index') }}" method="GET" class="row g-3">
+                <div class="col-md-6 col-lg-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="Tìm tên, email, SĐT..." value="{{ request('search') }}">
+                    </div>
+                </div>
+                <div class="col-md-3 col-lg-2">
+                    <select name="role" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- Tất cả vai trò --</option>
+                        <option value="admin" {{ request('role') == 'admin' ? 'selected' : '' }}>Quản trị viên</option>
+                        <option value="customer" {{ request('role') == 'customer' ? 'selected' : '' }}>Khách hàng</option>
+                    </select>
+                </div>
+                <div class="col-md-3 col-lg-2">
+                    <button type="submit" class="btn btn-primary w-100">Lọc dữ liệu</button>
+                </div>
+                @if(request()->anyFilled(['search', 'role']))
+                    <div class="col-md-3 col-lg-2">
+                        <a href="{{ route('admin.user.index') }}" class="btn btn-outline-secondary w-100">Xóa lọc</a>
+                    </div>
+                @endif
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4" style="width: 80px;">Hình</th>
+                            <th>Họ tên / Tài khoản</th>
+                            <th>Liên hệ</th>
+                            <th>Vai trò</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-end pe-4" style="width: 200px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($users as $user)
+                            <tr>
+                                <td class="ps-4">
+                                    <img src="{{ asset('images/user/' . ($user->thumbnail ?: 'default-user.png')) }}" 
+                                         class="rounded-circle shadow-sm" style="width: 48px; height: 48px; object-fit: cover;"
+                                         onerror="this.src='{{ asset('images/user/default-user.png') }}'">
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ $user->fullname }}</div>
+                                    <div class="text-muted small">@ {{ $user->username }}</div>
+                                </td>
+                                <td>
+                                    <div class="small"><i class="bi bi-envelope me-1"></i>{{ $user->email }}</div>
+                                    <div class="small"><i class="bi bi-telephone me-1"></i>{{ $user->phone }}</div>
+                                </td>
+                                <td>
+                                    @if($user->roles == 'admin')
+                                        <span class="badge bg-danger px-3">Quản trị viên</span>
+                                    @else
+                                        <span class="badge bg-info px-3">Khách hàng</span>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ route('admin.user.status', $user->id) }}" class="btn btn-sm btn-{{ $user->status == 1 ? 'outline-success' : 'outline-danger' }} rounded-pill px-3">
+                                        @if($user->status == 1)
+                                            <i class="bi bi-check2-circle me-1"></i>Hoạt động
+                                        @else
+                                            <i class="bi bi-x-circle me-1"></i>Đã khóa
+                                        @endif
+                                    </a>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group shadow-sm rounded-pill overflow-hidden bg-white">
+                                        <a href="{{ route('admin.user.show', $user->id) }}" class="btn btn-sm btn-light border-0" title="Chi tiết">
+                                            <i class="bi bi-eye text-primary"></i>
+                                        </a>
+                                        <a href="{{ route('admin.user.edit', $user->id) }}" class="btn btn-sm btn-light border-0" title="Chỉnh sửa">
+                                            <i class="bi bi-pencil text-warning"></i>
+                                        </a>
+                                        <a href="{{ route('admin.user.delete', $user->id) }}" class="btn btn-sm btn-light border-0" title="Xóa">
+                                            <i class="bi bi-trash text-danger"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="bi bi-people fs-1 d-block mb-3 opacity-25"></i>
+                                    Chưa có người dùng nào được tạo.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if($users->hasPages())
+            <div class="card-footer bg-white border-0 py-3">
+                {{ $users->appends(request()->query())->links() }}
+            </div>
+        @endif
+    </div>
+</div>
+@endsection

@@ -1,209 +1,228 @@
 <?php
 
 namespace App\Http\Controllers\backend;
+
 use App\Models\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::orderBy('created_at', 'DESC')  
-            ->select("id","fullname","thumbnail","roles","username", "email", "phone", "address", "status")
-            ->paginate(5);
+        $query = User::query();
+
+        // Search
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('fullname', 'LIKE', "%$search%")
+                  ->orWhere('username', 'LIKE', "%$search%")
+                  ->orWhere('email', 'LIKE', "%$search%")
+                  ->orWhere('phone', 'LIKE', "%$search%");
+            });
+        }
+
+        // Role filter
+        if ($request->filled('role')) {
+            $query->where('roles', $request->role);
+        }
+
+        $users = $query->orderBy('created_at', 'DESC')
+            ->select("id", "fullname", "thumbnail", "roles", "username", "email", "phone", "address", "status")
+            ->paginate(10);
+            
         return view('backend.user.index', compact('users'));
     }
 
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
-        // Lấy danh sách users để hiển thị
-        $users = User::orderBy('created_at', 'DESC')
-            ->select('id', 'fullname')
-            ->get();
-        
-        // Lấy danh sách roles không trùng lặp
-        $roles = User::select('roles')
-            ->distinct()
-            ->pluck('roles');
-
-        return view('backend.user.create', compact('users', 'roles'));
+        return view('backend.user.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(StoreUserRequest $request)
     {
-        $users =new User();
+        $user = new User();
+        
         if ($request->hasFile('thumbnail')) {
             $file = $request->file('thumbnail');
-            $extension = $file->extension();
+            $extension = $file->getClientOriginalExtension();
             $filename = date('YmdHis') . "." . $extension;
             $file->move(public_path('images/user'), $filename);
-            $users->thumbnail = $filename;
+            $user->thumbnail = $filename;
+        } else {
+            $user->thumbnail = 'default-user.png';
         }
         
-        $users->fullname = $request->fullname;
-        $users->email = $request->email;
-        $users->phone = $request->phone;
-        $users->username = $request->username;
-        $users->password = bcrypt($request->password);
-        $users->roles = $request->roles;
-        $users->address = 'Default Address'; // Mặc định
-        $users->gender = 1; // Mặc định: Nam
-        $users->created_by = Auth::id() ?? 1;
-        $users->created_at = date('Y-m-d H:i:s');
-        $users->status = $request->status;
-        $users->save();
+        $user->fullname = $request->fullname;
+        $user->email = $request->email;
+        $user->phone = $request->phone;
+        $user->username = $request->username;
+        $user->password = Hash::make($request->password);
+        $user->roles = $request->roles;
+        $user->address = $request->address ?? '';
+        $user->gender = $request->gender ?? 'Other';
+        $user->membership_level = $request->membership_level ?? 'bronze';
+        $user->created_by = Auth::id() ?? 1;
+        $user->status = $request->status;
         
-        return redirect()->route('admin.user.index')->with('success', 'Thêm thành công');
+        if ($user->save()) {
+            return redirect()->route('admin.user.index')->with('success', 'Thêm người dùng thành công');
+        }
+        return back()->with('error', 'Thêm thất bại')->withInput();
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show(string $id)
     {
-        $users = User::where('id', $id)->first();
-        if ($users == null) {
-            return redirect()->back()->with('error', 'Không tồn tại mẫu tin');
+        $user = User::with([
+            'orders' => function ($q) {
+                $q->with('details')->latest()->take(20);
+            }
+        ])->find($id);
+        if (!$user) {
+            return redirect()->route('admin.user.index')->with('error', 'Không tồn tại mẫu tin');
         }
-        return view('backend.user.show', compact('users'));
+        return view('backend.user.show', compact('user'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
+    public function toggleStatus(string $id)
+    {
+        $user = User::find($id);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Người dùng không tồn tại'], 404);
+        }
+        $user->status = ($user->status == 1) ? 2 : 1;
+        $user->updated_by = Auth::id() ?? 1;
+        $user->save();
+        return response()->json([
+            'success' => true,
+            'status' => $user->status,
+            'message' => $user->status == 1 ? 'Đã mở khóa tài khoản thành công' : 'Đã khóa tài khoản thành công',
+        ]);
+    }
+
+    public function changePassword(Request $request, string $id)
+    {
+        $request->validate([
+            'new_password' => 'required|min:6|confirmed',
+        ], [
+            'new_password.required' => 'Vui lòng nhập mật khẩu mới',
+            'new_password.min' => 'Mật khẩu phải ít nhất 6 ký tự',
+            'new_password.confirmed' => 'Xác nhận mật khẩu không khớp',
+        ]);
+        $user = User::find($id);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Người dùng không tồn tại'], 404);
+        }
+        $user->password = Hash::make($request->new_password);
+        $user->updated_by = Auth::id() ?? 1;
+        $user->save();
+        return response()->json(['success' => true, 'message' => 'Đổi mật khẩu thành công']);
+    }
+
     public function edit(string $id)
     {
-        $user = User::where('id', $id)->first();
+        $user = User::find($id);
+        if (!$user) {
+            return redirect()->route('admin.user.index')->with('error', 'Không tồn tại mẫu tin');
+        }
         return view('backend.user.edit', compact('user'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(UpdateUserRequest $request, string $id)
     {
-        $user = User::where('id', $id)->first();
+        $user = User::find($id);
+        if (!$user) {
+            return redirect()->route('admin.user.index')->with('error', 'Mẫu tin không tồn tại');
+        }
+
         $user->fullname = $request->fullname;
         $user->username = $request->username;
         $user->email = $request->email;
         $user->phone = $request->phone;
         $user->address = $request->address;
-        //upload file
+        $user->gender = $request->gender;
+        $user->roles = $request->roles;
+        $user->membership_level = $request->membership_level;
+        $user->status = $request->status;
+        $user->updated_by = Auth::id() ?? 1;
+
+        if ($request->filled('password')) {
+            $user->password = Hash::make($request->password);
+        }
+
         if ($request->hasFile('thumbnail')) {
-            //Xóa hình
-            if ($user->thumbnail && File::exists(public_path("images/user/" . $user->thumbnail))) {
+            if ($user->thumbnail && $user->thumbnail != 'default-user.png' && File::exists(public_path("images/user/" . $user->thumbnail))) {
                 File::delete(public_path("images/user/" . $user->thumbnail));
             }
             $file = $request->file('thumbnail');
-            $extension = $file->extension();
+            $extension = $file->getClientOriginalExtension();
             $filename = date('YmdHis') . "." . $extension;
             $file->move(public_path('images/user'), $filename);
             $user->thumbnail = $filename;
         }
-        //end upload file
-        $user->roles = $request->roles;
-        $user->updated_by = Auth::id() ?? 1;
-        $user->updated_at = date('Y-m-d H:i:s');
-        $user->status = $request->status;
+
         if ($user->save()) {
-            return redirect()->route('admin.user.index')->with('success', 'User update successfully');
+            return redirect()->route('admin.user.index')->with('success', 'Cập nhật người dùng thành công');
         }
-        return redirect()->back()->with('error', 'Failed to update user');
+        return back()->with('error', 'Cập nhật thất bại');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(string $id)
-    {
-        $users = User::withTrashed()->where('id', $id)->first();
-        if ($users != null) {
-            //Xóa hình
-            if ($users->image && File::exists(public_path("images/user/" . $users->image))) {
-                File::delete(public_path("images/user/" . $users->image));
-            }
-            $users->forceDelete();
-            return redirect()->route('admin.user.trash')->with('success', 'Xóa thành công');
-        }
-        return redirect()->route('admin.user.trash')->with('error', 'Mẫu tin không tồn tại');
-    }
-    public function status(string $id)
+    public function status($id)
     {
         $user = User::find($id);
-        if($user == null) {
-            return redirect()->route('admin.user.index')
-                ->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
+        if (!$user) {
+            return redirect()->route('admin.user.index')->with('error', 'Mẫu tin không tồn tại');
         }
 
-        // Chuyển đổi trạng thái
         $user->status = ($user->status == 1) ? 2 : 1;
         $user->updated_by = Auth::id() ?? 1;
-        $user->updated_at = date('Y-m-d H:i:s');
         $user->save();
 
-        return redirect()->route('admin.user.index')
-            ->with('message', ['type' => 'success', 'msg' => 'Thay đổi trạng thái thành công!']);
+        return back()->with('success', 'Đã thay đổi trạng thái cho ' . $user->fullname . ' thành công');
     }
 
-    public function delete(string $id) {
-        $users = User::find($id);
-        if($users == null) {
-            return redirect()->route('admin.user.index')->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
+    public function delete(string $id)
+    {
+        $user = User::find($id);
+        if (!$user) {
+            return redirect()->route('admin.user.index')->with('error', 'Mẫu tin không tồn tại');
         }
-        $users->delete();
-        return redirect()->route('admin.user.index')->with('message', ['type' => 'success', 'msg' => 'Xóa vào thùng rác thành công!']);
+        $user->delete();
+        return redirect()->route('admin.user.index')->with('success', 'Xóa vào thùng rác thành công');
     }
 
-    public function trash() {
-        $users = User::onlyTrashed()
-            ->orderBy('created_at', 'DESC')
-            ->paginate(8);
+    public function trash()
+    {
+        $users = User::onlyTrashed()->orderBy('deleted_at', 'DESC')->paginate(10);
         return view('backend.user.trash', compact('users'));
     }
 
     public function restore(string $id)
     {
-        $users = User::withTrashed()->where('id', $id);
-        if ($users->first() != null) {
-            $users->restore();
+        $user = User::onlyTrashed()->find($id);
+        if ($user) {
+            $user->restore();
             return redirect()->route('admin.user.trash')->with('success', 'Khôi phục thành công');
         }
         return redirect()->route('admin.user.trash')->with('error', 'Mẫu tin không tồn tại');
     }
-    //hhhhhh
+
+    public function destroy(string $id)
+    {
+        $user = User::withTrashed()->find($id);
+        if ($user) {
+            if ($user->thumbnail && $user->thumbnail != 'default-user.png' && File::exists(public_path("images/user/" . $user->thumbnail))) {
+                File::delete(public_path("images/user/" . $user->thumbnail));
+            }
+            $user->forceDelete();
+            return redirect()->route('admin.user.trash')->with('success', 'Xóa vĩnh viễn thành công');
+        }
+        return redirect()->route('admin.user.trash')->with('error', 'Mẫu tin không tồn tại');
+    }
 }

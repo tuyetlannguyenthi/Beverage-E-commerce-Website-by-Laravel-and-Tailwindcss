@@ -1,136 +1,388 @@
-<!-- File: header.blade.php -->
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     @vite('resources/css/app.css')
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+
+        .scrollbar-none {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
 </head>
-<body>
 
-<header class="bg-white shadow-sm ">
-   
-       
-   
-    <div class="container  mx-auto px-4">
-        
-        <div class="flex items-center justify-between h-20">
-            <!-- Logo -->
-            <div class="flex-shrink-0">
-                <a href="{{ url('/') }}" class="flex items-center">
-                    <img src="{{ asset('images/logo1.1.png') }}" alt="Logo" class="h-16  w-auto">
-                </a>
-            </div>
-           
-            <div class="menu-wrapper flex justify-center space-x-6">
-                <x-main-menu />
-            </div>
-            
+<body class="bg-gray-50">
 
-            <!-- Khoảng trống cho menu -->
-            
-            <!-- Tìm kiếm -->
-            
-
-            <!-- Giỏ hàng -->
-            <div class="flex-shrink-0 relative">
-                <a href="{{ route('site.cart') }}" 
-                   class="flex items-center px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition duration-200">
-                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 004 0z"/>
-                    </svg>
-                    <span class="text-gray-700 font-medium">Giỏ hàng</span>
-                    
-                    <!-- Hiển thị số lượng sản phẩm -->
-                    @php
-                        $cart = session()->get('cart', []);
-                        $totalQuantity = array_sum(array_column($cart, 'qty'));
-                    @endphp
-                    @if($totalQuantity > 0)
-                        <span class="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full px-2 py-1">
-                            {{ $totalQuantity }}
-                        </span>
-                    @endif
-                </a>
-            </div>
-
-            <!-- Hiển thị tên người dùng và đăng xuất -->
-            <div class="flex items-center">
-                @if(session('user_site'))
-                    <div class="relative" x-data="{ open: false }">
-                        <!-- User button -->
-                        <button @click="open = !open" 
-                                class="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                                {{ mb_substr(session('user_site')->username ?? 'U', 0, 1) }}
+    <header class="bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-md z-[100] sticky top-0"
+        style="font-family: 'Inter', sans-serif;">
+        <!-- Top Bar (Shopee Style) -->
+        <div class="border-b border-white/10 py-1.5 text-[11px] text-sky-100/90 hidden md:block">
+            <div class="container mx-auto px-6 flex justify-between items-center">
+                <!-- Left Side Links -->
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <span>Kết nối</span>
+                        <a href="#" class="hover:text-white transition-colors"><i class="fa-brands fa-facebook"></i></a>
+                        <a href="#" class="hover:text-white transition-colors"><i
+                                class="fa-brands fa-instagram"></i></a>
+                    </div>
+                </div>
+                <!-- Right Side Links -->
+                <div class="flex items-center space-x-4">
+                    <a href="#" class="hover:text-white transition-colors flex items-center"><i
+                            class="fa-regular fa-bell mr-1"></i> Thông Báo</a>
+                    <a href="#" class="hover:text-white transition-colors flex items-center"><i
+                            class="fa-regular fa-circle-question mr-1"></i> Hỗ Trợ</a>
+                    <a href="#" class="hover:text-white transition-colors flex items-center"><i
+                            class="fa-solid fa-globe mr-1"></i> Tiếng Việt</a>
+                    <span class="opacity-30">|</span>
+                    @if(session('user_site'))
+                        <div class="relative" x-data="{ open: false }">
+                            <button @click="open = !open"
+                                class="hover:text-white transition-colors flex items-center font-bold focus:outline-none">
+                                <div
+                                    class="w-5 h-5 bg-white/20 rounded-full flex items-center justify-center mr-1.5 text-[9px] font-black uppercase">
+                                    {{ mb_substr(session('user_site')->username ?? 'U', 0, 1) }}
+                                </div>
+                                {{ session('user_site')->username }}
+                                <i class="fa-solid fa-chevron-down ml-1 text-[9px]"></i>
+                            </button>
+                            <div x-show="open" @click.away="open = false" x-transition
+                                class="absolute right-0 mt-2 w-48 bg-white text-slate-800 rounded-lg shadow-xl py-2 z-[250] border border-sky-50">
+                                <a href="{{ route('site.profile') }}"
+                                    class="block px-4 py-2 hover:bg-sky-50 hover:text-sky-600 transition-colors text-xs font-semibold">Thông
+                                    tin cá nhân</a>
+                                <a href="{{ route('site.orders.index') }}"
+                                    class="block px-4 py-2 hover:bg-sky-50 hover:text-sky-600 transition-colors text-xs font-semibold">Lịch
+                                    sử đơn hàng</a>
+                                <div class="border-t border-sky-50 my-1"></div>
+                                <a href="{{ route('site.logout') }}"
+                                    class="block px-4 py-2 hover:bg-red-50 text-red-500 transition-colors text-xs font-semibold">Đăng
+                                    xuất</a>
                             </div>
-                            <span class="text-gray-700 font-medium hidden md:block">{{ session('user_site')->username }}</span>
-                            <svg class="w-4 h-4 text-gray-500 transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                            </svg>
-                        </button>
+                        </div>
+                    @else
+                        <a href="{{ route('site.register') }}" class="hover:text-white transition-colors font-bold">Đăng
+                            Ký</a>
+                        <span class="opacity-30">|</span>
+                        <a href="{{ route('site.login') }}" class="hover:text-white transition-colors font-bold">Đăng
+                            Nhập</a>
+                    @endif
+                </div>
+            </div>
+        </div>
 
-                        <!-- Dropdown menu -->
-                        <div x-show="open" 
-                             @click.away="open = false"
-                             x-transition:enter="transition ease-out duration-200"
-                             x-transition:enter-start="opacity-0 scale-95"
-                             x-transition:enter-end="opacity-100 scale-100"
-                             x-transition:leave="transition ease-in duration-150"
-                             x-transition:leave-start="opacity-100 scale-100"
-                             x-transition:leave-end="opacity-0 scale-95"
-                             class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-50">
-                            
-                            <!-- User info -->
-                            <div class="px-4 py-3 border-b border-gray-100">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-lg">
-                                        {{ mb_substr(session('user_site')->username ?? 'U', 0, 1) }}
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-semibold text-gray-900">{{ session('user_site')->username }}</p>
-                                        <p class="text-xs text-gray-500">Thành viên</p>
-                                    </div>
+        <!-- Main Header Row -->
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between gap-6 md:gap-12">
+                <!-- Logo -->
+                <div class="flex-shrink-0">
+                    <a href="{{ url('/') }}" class="block transition-transform duration-300 hover:scale-105">
+                        <span
+                            class="text-xl md:text-2xl font-black tracking-wider text-white flex items-center gap-2 uppercase">
+                            <i class="fa-solid fa-snowflake animate-spin" style="animation-duration: 15s;"></i> Beverage
+                        </span>
+                    </a>
+                </div>
+
+                <!-- Search Area -->
+                <div x-data="searchDropdown()" x-init="init()" class="flex-1 relative z-[210]">
+                    <!-- Search Form -->
+                    <form action="{{ route('site.search') }}" method="GET" @submit="saveSearchHistory(q)"
+                        class="bg-white rounded-md p-1 shadow-md flex items-center border border-sky-200 focus-within:ring-2 focus-within:ring-sky-200">
+                        <input name="q" x-model="q" @focus="open = true" @click.away="open = false"
+                            @input.debounce.300ms="fetchSuggestions()"
+                            placeholder="Beverage bao ship 0Đ - Đăng ký giải nhiệt ngay!" autocomplete="off"
+                            class="flex-1 bg-transparent px-4 py-2 text-sm text-slate-800 focus:outline-none placeholder:text-slate-400 font-semibold" />
+                        <button type="submit"
+                            class="bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white px-6 py-2.5 rounded-md shadow-sm transition-all duration-300 flex items-center justify-center">
+                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                        </button>
+                    </form>
+
+
+
+                    <!-- Autocomplete Dropdown Popover -->
+                    <div x-show="open" x-transition.opacity
+                        class="absolute top-[105%] left-0 right-0 bg-white rounded-lg shadow-2xl border border-slate-100 p-5 z-[250] text-left max-h-[400px] overflow-y-auto text-slate-800 mt-1">
+
+                        <!-- Pre-search State (when q is short) -->
+                        <div x-show="q.trim().length < 2">
+                            <!-- Search History -->
+                            <div class="mb-4" x-show="history.length > 0">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h4 class="text-[10px] uppercase tracking-widest font-black text-slate-400">Lịch sử
+                                        tìm kiếm</h4>
+                                    <button type="button" @click="clearAllHistory()"
+                                        class="text-[10px] text-red-500 hover:underline font-bold uppercase tracking-wider">Xóa
+                                        tất cả</button>
+                                </div>
+                                <div class="space-y-1">
+                                    <template x-for="(item, index) in history" :key="index">
+                                        <div
+                                            class="flex justify-between items-center group/item hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-colors">
+                                            <button type="button" @click="searchFor(item)"
+                                                class="flex-1 text-left text-xs text-slate-700 font-semibold hover:text-black"
+                                                x-text="item"></button>
+                                            <button type="button" @click="deleteHistoryItem(item)"
+                                                class="text-slate-400 hover:text-red-500 p-1 opacity-0 group-hover/item:opacity-100 transition-opacity">
+                                                <i class="fa-solid fa-xmark text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </template>
                                 </div>
                             </div>
 
-                            <!-- Menu items -->
-                            <div class="py-1">
-                                <a href="{{ route('site.profile') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors duration-150">
-                                    <svg class="w-4 h-4 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                    </svg>
-                                    Hồ sơ cá nhân
-                                </a>
-                                <a href="{{ route('site.orders.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors duration-150">
-                                    <svg class="w-4 h-4 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                                    </svg>
-                                    Đơn hàng của tôi
-                                </a>
-                                <div class="border-t border-gray-100 my-1"></div>
-                                <a href="{{ route('site.logout') }}" class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors duration-150">
-                                    <svg class="w-4 h-4 mr-3 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                                    </svg>
-                                    Đăng xuất
-                                </a>
+                            <!-- Trending Keywords -->
+                            <div>
+                                <h4 class="text-[10px] uppercase tracking-widest font-black text-slate-400 mb-2">Tìm
+                                    kiếm thịnh hành</h4>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <template x-for="word in trending" :key="word">
+                                        <button type="button" @click="searchFor(word)"
+                                            class="px-3 py-1.5 bg-slate-50 hover:bg-slate-900 hover:text-white rounded-lg text-[10px] font-bold text-slate-700 transition-all uppercase tracking-wider"
+                                            x-text="word"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Suggest/Instant Search State (when q.length >= 2) -->
+                        <div x-show="q.trim().length >= 2">
+                            <!-- Loader -->
+                            <div x-show="loading" class="py-6 text-center text-slate-400">
+                                <i class="fa-solid fa-spinner animate-spin text-lg"></i>
+                                <p class="text-[10px] mt-2 font-bold uppercase tracking-wider">Đang tìm gợi ý...</p>
+                            </div>
+
+                            <div x-show="!loading">
+                                <!-- If no suggestions found at all -->
+                                <div x-show="!suggestions.keywords.length && !suggestions.products.length"
+                                    class="text-center py-6 text-slate-400 text-sm">
+                                    Không tìm thấy gợi ý nào cho "<span x-text="q"
+                                        class="font-bold text-slate-800"></span>"
+                                </div>
+
+                                <!-- Suggestions list -->
+                                <div class="space-y-4"
+                                    x-show="suggestions.keywords.length || suggestions.products.length">
+
+                                    <!-- Keyword Suggestions -->
+                                    <div x-show="suggestions.keywords.length > 0">
+                                        <h4
+                                            class="text-[10px] uppercase tracking-widest font-black text-slate-400 mb-2">
+                                            Từ khóa liên quan</h4>
+                                        <div class="space-y-0.5">
+                                            <template x-for="kw in suggestions.keywords" :key="kw">
+                                                <button type="button" @click="searchFor(kw)"
+                                                    class="w-full text-left py-1.5 px-3 hover:bg-slate-50 text-xs text-slate-700 rounded-lg font-bold flex items-center gap-2 transition-colors">
+                                                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+                                                    <span x-html="highlight(kw)"></span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <!-- Products Suggestions -->
+                                    <div x-show="suggestions.products.length > 0">
+                                        <h4
+                                            class="text-[10px] uppercase tracking-widest font-black text-slate-400 mb-2">
+                                            Sản phẩm gợi ý</h4>
+                                        <div class="space-y-1.5">
+                                            <template x-for="prod in suggestions.products" :key="prod.id">
+                                                <a :href="'/chi-tiet-san-pham/' + prod.slug"
+                                                    class="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
+                                                    <img :src="'/images/product/' + prod.thumbnail"
+                                                        class="w-8 h-8 object-cover rounded-lg bg-slate-50">
+                                                    <div class="flex-1 min-w-0">
+                                                        <h5 class="text-xs font-bold text-slate-900 truncate uppercase"
+                                                            x-html="highlight(prod.name)"></h5>
+                                                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider"
+                                                            x-text="prod.category"></p>
+                                                    </div>
+                                                    <span class="text-xs font-black text-slate-900"
+                                                        x-text="prod.formatted_price || (formatPrice(prod.price) + 'đ')"></span>
+                                                </a>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                </div>
                             </div>
                         </div>
                     </div>
-                @else
-                    <a href="{{ route('site.login') }}" class="flex items-center px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors duration-200 font-medium">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path>
+                </div>
+
+                <!-- Cart Section -->
+                <div class="flex-shrink-0 relative">
+                    <a href="{{ route('site.cart') }}" class="p-3 block text-white hover:opacity-90 transition-opacity">
+                        <svg class="w-7 h-7 stroke-[1.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                         </svg>
-                        Đăng nhập
+
+                        @php
+                            $cart = session()->get('cart', []);
+                            $totalQuantity = array_sum(array_column($cart, 'qty'));
+                        @endphp
+
+                        <span id="cart-badge-container"
+                            class="absolute top-0.5 right-0.5 flex h-6 w-6 {{ $totalQuantity > 0 ? '' : 'hidden' }}">
+                            <span
+                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-40"></span>
+                            <span
+                                class="cart-count relative inline-flex rounded-full h-5 w-5 bg-white text-[12px] md:text-sm text-sky-600 font-extrabold items-center justify-center shadow-md">
+                                {{ $totalQuantity }}
+                            </span>
+                        </span>
                     </a>
-                @endif
+                </div>
             </div>
         </div>
-    </div>
-</header>
+
+        <!-- Navigation Menu row -->
+        <div class="bg-sky-700/30 py-2.5 text-sm text-sky-100 hidden lg:block border-t border-white/5">
+            <div class="container mx-auto px-6 flex justify-center">
+                <div class="flex justify-center">
+                    <x-main-menu
+                        class="text-[13px] font-semibold uppercase text-white hover:text-sky-200 transition-colors" />
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <script>
+        // Geolocation helpers
+        function setCookie(name, value, days) {
+            const d = new Date();
+            d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
+            let expires = "expires=" + d.toUTCString();
+            document.cookie = name + "=" + value + ";" + expires + ";path=/";
+        }
+
+        function getCookie(name) {
+            let nameEQ = name + "=";
+            let ca = document.cookie.split(';');
+            for (let i = 0; i < ca.length; i++) {
+                let c = ca[i];
+                while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+                if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+            }
+            return null;
+        }
+
+        if (!getCookie('user_lat') || !getCookie('user_lng')) {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(position => {
+                    setCookie('user_lat', position.coords.latitude, 7);
+                    setCookie('user_lng', position.coords.longitude, 7);
+                }, error => {
+                    console.log('Location access denied, falling back to central city coords.');
+                });
+            }
+        }
+
+        function searchDropdown() {
+            return {
+                open: false,
+                q: '',
+                loading: false,
+                trending: ['Coca-Cola', 'Nước ép táo', 'Soda chanh', 'Trà xanh', 'TH true JUICE'],
+                history: [],
+                suggestions: { keywords: [], products: [] },
+
+                init() {
+                    this.loadHistory();
+                },
+                loadHistory() {
+                    let hist = localStorage.getItem('search_history');
+                    this.history = hist ? JSON.parse(hist) : [];
+                },
+                saveSearchHistory(term) {
+                    let cleanTerm = term ? term.trim() : '';
+                    if (cleanTerm === '') return;
+                    let array = this.history.filter(item => item !== cleanTerm);
+                    array.unshift(cleanTerm);
+                    array = array.slice(0, 5);
+                    localStorage.setItem('search_history', JSON.stringify(array));
+                    this.history = array;
+                },
+                deleteHistoryItem(item) {
+                    this.history = this.history.filter(i => i !== item);
+                    localStorage.setItem('search_history', JSON.stringify(this.history));
+                },
+                clearAllHistory() {
+                    this.history = [];
+                    localStorage.removeItem('search_history');
+                },
+                searchFor(term) {
+                    this.q = term;
+                    this.saveSearchHistory(term);
+                    this.open = false;
+                    window.location.href = `{{ route('site.search') }}?q=${encodeURIComponent(term)}`;
+                },
+                fetchSuggestions() {
+                    let query = this.q ? this.q.trim() : '';
+                    if (query.length < 2) {
+                        this.suggestions = { keywords: [], products: [] };
+                        return;
+                    }
+                    this.loading = true;
+                    const userLat = getCookie('user_lat') || '';
+                    const userLng = getCookie('user_lng') || '';
+
+                    fetch(`{{ route('site.search.suggest') }}?q=${encodeURIComponent(query)}&lat=${userLat}&lng=${userLng}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            this.suggestions = data;
+                        })
+                        .catch(err => console.error(err))
+                        .finally(() => {
+                            this.loading = false;
+                        });
+                },
+                highlight(text) {
+                    if (!this.q || !text) return text;
+                    let query = this.q.trim();
+                    if (query.length < 2) return text;
+                    let escapedText = text
+                        .replace(/&/g, "&amp;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;")
+                        .replace(/"/g, "&quot;")
+                        .replace(/'/g, "&#039;");
+                    try {
+                        let regex = new RegExp('(' + this.escapeRegExp(query) + ')', 'gi');
+                        return escapedText.replace(regex, '<mark class="bg-yellow-100 text-slate-900 px-0.5 rounded font-semibold">$1</mark>');
+                    } catch (e) {
+                        return escapedText;
+                    }
+                },
+                escapeRegExp(string) {
+                    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                },
+                formatPrice(price) {
+                    return new Intl.NumberFormat('vi-VN').format(price);
+                }
+            };
+        }
+    </script>
 
 </body>
+
 </html>

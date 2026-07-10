@@ -32,10 +32,18 @@ use App\Http\Controllers\frontend\CheckoutController;
 use App\Http\Controllers\frontend\ProductCategoryController;
 use App\Http\Controllers\frontend\ProductBrandController;
 use App\Http\Controllers\frontend\PostTopicController;
+use App\Http\Controllers\frontend\FeatureController;
 use App\Http\Controllers\frontend\OrderController as SiteOrderController;
 use App\Http\Controllers\frontend\ProductFavoriteController;
 use App\Http\Controllers\frontend\ProductReviewController;
+use App\Http\Controllers\frontend\ChatbotController;
+
+
+// Đảm bảo dùng Route::post
+Route::post('/chat/send', [ChatbotController::class, 'handleChat'])->name('chat.send');
 // Route Frontend
+Route::get('/shop', [SanphamController::class, 'index'])->name('site.shop');
+Route::get('/chat', [ChatbotController::class, 'index'])->name('site.chat.index');
 Route::get("/", [TrangchuController::class, 'index'])->name('site.home');
 Route::get('/lien-he', [LienheController::class, 'index'])->name('site.contact');
 Route::get('/gioi-thieu', [IntroduceController::class, 'index'])->name('site.introduce');
@@ -47,15 +55,26 @@ Route::get('/chi-tiet-bai-viet/{slug}', [PostController::class, 'detail'])->name
 Route::get('/tat-ca-san-pham', [SanphamController::class, 'index'])->name('site.product.index');
 // Trang tìm kiếm sản phẩm
 Route::get('/search', [SanphamController::class, 'search'])->name('site.search');
-    
+Route::get('/search/suggest', [SanphamController::class, 'suggest'])->name('site.search.suggest');
+Route::get('/san-pham-sale', [SanphamController::class, 'sale'])->name('site.product.sale');
+
 // Trang chi tiết sản phẩm
 Route::get('/chi-tiet-san-pham/{slug}', [SanphamController::class, 'detail'])->name('site.product.detail');
+Route::get('/danh-muc/{parentSlug}/{childSlug?}', [ProductCategoryController::class, 'index'])->name('site.product.category.nested');
+// Fallback for old URLs (redirect to new nested route)
 Route::get('/danh-muc/{slug}', [ProductCategoryController::class, 'index'])->name('site.product.category');
+
+
+
+Route::get('/thuong-hieu', [ProductBrandController::class, 'list'])->name('site.product.brands');
 Route::get('/thuong-hieu/{slug}', [ProductBrandController::class, 'index'])->name('site.product.brand');
 Route::get('/chuyen-muc/{slug}', [PostTopicController::class, 'index'])->name('site.post.topic');
+// Feature/collection pages (icons under banner)
+Route::get('/feature/{slug}', [FeatureController::class, 'show'])->name('site.feature.show');
 // Thêm vào giỏ hàng
 
 Route::get('/checkout', [CartController::class, 'showCheckoutPage'])->name('site.checkout.cart');
+Route::post('/checkout-pre', [CartController::class, 'checkoutPre'])->name('site.cart.checkout_pre');
 // Checkout
 Route::get('/checkout/{id}', [CheckoutController::class, 'index'])->name('site.checkout.detail');//login
 
@@ -65,31 +84,38 @@ Route::get('/delcart/{id?}', [CartController::class, 'delcart'])->name('site.del
 Route::post('/cart/delete-multiple', [CartController::class, 'deleteMultiple'])->name('site.cart.delete-multiple');
 Route::post('/cart/clear', [CartController::class, 'clearCart'])->name('site.cart.clear');
 Route::get('/gio-hang', [CartController::class, 'index'])->name('site.cart');
+Route::post('/voucher/check', [CartController::class, 'checkVoucher'])->name('site.voucher.check');
+Route::post('/voucher/apply', [CartController::class, 'applyVoucher'])->name('site.voucher.apply');
+Route::post('/voucher/save', [CartController::class, 'saveVoucher'])->name('site.voucher.save');
+Route::post('/voucher/remove', [CartController::class, 'removeVoucher'])->name('site.voucher.remove');
 Route::post('/thanh-toan', [CartController::class, 'checkout'])->name('site.checkout');
 Route::get('/cam-on', [CartController::class, 'thanks'])->name('site.thanks');
 
 // VNPay return callback
 Route::get('/vnpay/return', [CartController::class, 'vnpayReturn'])->name('site.vnpay.return');
 Route::post('/vnpay/prefill', [CartController::class, 'vnpayPrefill'])->name('site.vnpay.prefill');
+Route::post('/vnpay/create', [CartController::class, 'createVnpayPayment'])->name('site.vnpay.create');
 
-    Route::get('/dang-nhap', [ThanhVienController::class, 'login'])->name('site.login');
+Route::get('/dang-nhap', [ThanhVienController::class, 'login'])->name('site.login');
 Route::post('/dang-nhap', [ThanhVienController::class, 'dologin'])->name('site.dologin');
 Route::get('/dang-ky', [ThanhVienController::class, 'register'])->name('site.register');
 Route::post('/dang-ky', [ThanhVienController::class, 'doregister'])->name('site.doregister');
 Route::get('/dang-xuat', [ThanhVienController::class, 'logout'])->name('site.logout');
 Route::get('/thong-tin', [ThanhVienController::class, 'profile'])->name('site.profile');
 Route::post('/thong-tin', [ThanhVienController::class, 'updateProfile'])->name('site.profile.update');
-    // Các route cho admin sẽ được định nghĩa ở đây
-    Route::get('/admin/login', [AuthController::class, 'login'])->name('admin.login');
-    Route::post('/admin/login', [AuthController::class, 'dologin'])->name('admin.dologin');
-    Route::get('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
-    
+// Các route cho admin sẽ được định nghĩa ở đây
+Route::get('/admin/login', [AuthController::class, 'login'])->name('admin.login');
+Route::post('/admin/login', [AuthController::class, 'dologin'])->name('admin.dologin');
+Route::get('/admin/register', [AuthController::class, 'register'])->name('admin.register');
+Route::post('/admin/register', [AuthController::class, 'doregister'])->name('admin.doregister');
+Route::get('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
 
-    // Trang danh sách sản phẩm
-  
+
+// Trang danh sách sản phẩm
+
 
 // Route Backend
-Route::prefix('admin')->group(function () {
+Route::prefix('admin')->middleware('login-admin')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
     // CKEditor image upload endpoint
     Route::post('/upload/ckeditor', [UploadController::class, 'ckeditorUpload'])->name('admin.upload.ckeditor');
@@ -158,9 +184,19 @@ Route::prefix('admin')->group(function () {
         Route::get('/{product}/restore', [AdminProductController::class, 'restore'])->name('admin.product.restore');
         Route::delete('/{product}/destroy', [AdminProductController::class, 'destroy'])->name('admin.product.destroy');
         Route::delete('/image/{imageId}', [AdminProductController::class, 'deleteImage'])->name('admin.product.image.delete');
+
+        // Variant management
+        Route::post('/variant/upload-thumbnail', [AdminProductController::class, 'uploadVariantThumbnail'])->name('admin.product.variant.upload-thumbnail');
+        Route::post('/{productId}/variant', [AdminProductController::class, 'addVariant'])->name('admin.product.variant.add');
+        Route::put('/variant/{variantId}', [AdminProductController::class, 'updateVariant'])->name('admin.product.variant.update');
+        Route::delete('/variant/{variantId}', [AdminProductController::class, 'deleteVariant'])->name('admin.product.variant.delete');
+        Route::patch('/variant/{variantId}/status', [AdminProductController::class, 'toggleVariantStatus'])->name('admin.product.variant.status');
+        // Product feature management (simple toggles)
+        Route::get('/features', [App\Http\Controllers\Admin\ProductFeatureController::class, 'index'])->name('admin.product_features.index');
+        Route::post('/features/{id}', [App\Http\Controllers\Admin\ProductFeatureController::class, 'update'])->name('admin.product_features.update');
     });
 
- 
+
     // Menu
     Route::prefix('menu')->group(function () {
         Route::get('/', [AdminMenuController::class, 'index'])->name('admin.menu.index');
@@ -179,7 +215,8 @@ Route::prefix('admin')->group(function () {
     // Order
     Route::prefix('order')->group(function () {
         Route::get('/', [AdminOrderController::class, 'index'])->name('admin.order.index');
-       
+        Route::get('/create', [AdminOrderController::class, 'create'])->name('admin.order.create');
+
         Route::post('/store', [AdminOrderController::class, 'store'])->name('admin.order.store');
         Route::get('/trash', [AdminOrderController::class, 'trash'])->name('admin.order.trash');
         Route::get('/{order}/edit', [AdminOrderController::class, 'edit'])->name('admin.order.edit');
@@ -188,6 +225,7 @@ Route::prefix('admin')->group(function () {
         Route::get('/{order}/status', [AdminOrderController::class, 'status'])->name('admin.order.status');
         Route::get('/{order}/delete', [AdminOrderController::class, 'delete'])->name('admin.order.delete');
         Route::get('/{order}/restore', [AdminOrderController::class, 'restore'])->name('admin.order.restore');
+        Route::post('/{order}/change-status', [AdminOrderController::class, 'changeStatus'])->name('admin.order.changeStatus');
         Route::delete('/{order}/destroy', [AdminOrderController::class, 'destroy'])->name('admin.order.destroy');
     });
 
@@ -234,6 +272,8 @@ Route::prefix('admin')->group(function () {
         Route::get('/{user}/delete', [AdminUserController::class, 'delete'])->name('admin.user.delete');
         Route::get('/{user}/restore', [AdminUserController::class, 'restore'])->name('admin.user.restore');
         Route::delete('/{user}/destroy', [AdminUserController::class, 'destroy'])->name('admin.user.destroy');
+        Route::post('/{user}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('admin.user.toggleStatus');
+        Route::post('/{user}/change-password', [AdminUserController::class, 'changePassword'])->name('admin.user.changePassword');
     });
 
     // Contact
@@ -250,6 +290,30 @@ Route::prefix('admin')->group(function () {
         Route::get('/{contact}/restore', [AdminContactController::class, 'restore'])->name('admin.contact.restore');
         Route::delete('/{contact}/destroy', [AdminContactController::class, 'destroy'])->name('admin.contact.destroy');
     });
+
+    // Voucher
+    Route::prefix('voucher')->group(function () {
+        Route::get('/', [App\Http\Controllers\backend\VoucherController::class, 'index'])->name('admin.voucher.index');
+        Route::get('/create', [App\Http\Controllers\backend\VoucherController::class, 'create'])->name('admin.voucher.create');
+        Route::post('/store', [App\Http\Controllers\backend\VoucherController::class, 'store'])->name('admin.voucher.store');
+        Route::get('/{voucher}/show', [App\Http\Controllers\backend\VoucherController::class, 'show'])->name('admin.voucher.show');
+        Route::get('/{voucher}/edit', [App\Http\Controllers\backend\VoucherController::class, 'edit'])->name('admin.voucher.edit');
+        Route::put('/{voucher}/update', [App\Http\Controllers\backend\VoucherController::class, 'update'])->name('admin.voucher.update');
+        Route::get('/{voucher}/status', [App\Http\Controllers\backend\VoucherController::class, 'status'])->name('admin.voucher.status');
+        Route::get('/{voucher}/delete', [App\Http\Controllers\backend\VoucherController::class, 'delete'])->name('admin.voucher.delete');
+        Route::delete('/{voucher}/destroy', [App\Http\Controllers\backend\VoucherController::class, 'destroy'])->name('admin.voucher.destroy');
+        Route::post('/{voucher}/send', [App\Http\Controllers\backend\VoucherController::class, 'sendToCustomers'])->name('admin.voucher.send');
+    });
+
+    // Inventory
+    Route::prefix('inventory')->group(function () {
+        Route::get('/', [App\Http\Controllers\backend\InventoryController::class, 'index'])->name('admin.inventory.index');
+        Route::get('/create', [App\Http\Controllers\backend\InventoryController::class, 'create'])->name('admin.inventory.create');
+        Route::post('/store', [App\Http\Controllers\backend\InventoryController::class, 'store'])->name('admin.inventory.store');
+        Route::get('/history', [App\Http\Controllers\backend\InventoryController::class, 'history'])->name('admin.inventory.history');
+        Route::get('/variants/{productId}', [App\Http\Controllers\backend\InventoryController::class, 'getVariants'])->name('admin.inventory.variants');
+        Route::post('/quick-update', [App\Http\Controllers\backend\InventoryController::class, 'quickUpdate'])->name('admin.inventory.quickUpdate');
+    });
 });
 
 Route::get('/post/new', [App\Http\Controllers\Frontend\PostController::class, 'create'])->name('post.new');
@@ -260,10 +324,16 @@ Route::post('/checkout-direct', [CartController::class, 'checkoutDirect'])->name
 
 // Orders (user)
 Route::get('/orders', [SiteOrderController::class, 'index'])->name('site.orders.index');
+Route::get('/orders/search-products', [SiteOrderController::class, 'searchProducts'])->name('site.orders.search_products');
 Route::get('/orders/{id}', [SiteOrderController::class, 'detail'])->name('site.orders.show');
+Route::get('/orders/{id}/edit', [SiteOrderController::class, 'edit'])->name('site.orders.edit');
+Route::put('/orders/{id}/update', [SiteOrderController::class, 'update'])->name('site.orders.update');
 // Wishlist & Reviews
 Route::post('/yeu-thich/{id}', [ProductFavoriteController::class, 'toggle'])->name('site.product.favorite');
 Route::post('/danh-gia/{id}', [ProductReviewController::class, 'store'])->name('site.product.review.store');
 
+// Chatbot Route
+Route::post('/chat', [ChatbotController::class, 'handleChat'])->name('site.chat');
 
-
+// Policy Pages Routes
+require_once base_path('routes/pages.php');

@@ -33,13 +33,13 @@
     <!-- Search and Filter Card -->
     <div class="card mb-4">
         <div class="card-body">
-                            <form action="{{ route('admin.product.index') }}" method="GET" class="row g-3">
-                <div class="col-md-4">
+        <form action="{{ route('admin.product.index') }}" method="GET" class="row g-3">
+                <div class="col-md-3">
                     <label for="search" class="form-label">Tìm kiếm</label>
                     <input type="text" class="form-control" id="search" name="search" 
                            value="{{ request('search') }}" placeholder="Tên sản phẩm, mô tả...">
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label for="category" class="form-label">Danh mục</label>
                     <select class="form-select" id="category" name="category">
                         <option value="">Tất cả danh mục</option>
@@ -50,7 +50,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label for="brand" class="form-label">Thương hiệu</label>
                     <select class="form-select" id="brand" name="brand">
                         <option value="">Tất cả thương hiệu</option>
@@ -61,7 +61,8 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2">
+
+                <div class="col-md-1">
                     <label for="status" class="form-label">Trạng thái</label>
                     <select class="form-select" id="status" name="status">
                         <option value="">Tất cả</option>
@@ -69,13 +70,13 @@
                         <option value="2" {{ request('status') == '2' ? 'selected' : '' }}>Ẩn</option>
                     </select>
                 </div>
-                <div class="col-12">
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-search me-2"></i>Tìm kiếm
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="d-flex gap-2 w-100">
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            <i class="bi bi-search me-1"></i>Tìm
                         </button>
-                        <a href="{{ route('admin.product.index') }}" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-clockwise me-2"></i>Làm mới
+                        <a href="{{ route('admin.product.index') }}" class="btn btn-outline-secondary flex-fill">
+                            <i class="bi bi-arrow-clockwise"></i>
                         </a>
                     </div>
                 </div>
@@ -110,13 +111,16 @@
                                     <input class="form-check-input" type="checkbox" id="selectAll">
                                 </div>
                             </th>
-                            <th width="110">Hình ảnh</th>
-                            <th width="320">Tên Sản Phẩm</th>
+                            <th width="88">Ảnh</th>
+                            <th width="260">Tên Sản Phẩm</th>
                             <th>Danh Mục</th>
                             <th>Thương Hiệu</th>
-                            <th width="180">Giá</th>
-                            <th>Trạng thái</th>
-                            <th width="200">Chức năng</th>
+
+                            <th width="150">Giá</th>
+                            <th width="90" class="text-center">Tồn Kho</th>
+                            <th width="90" class="text-center">Voucher</th>
+                            <th width="90">Trạng thái</th>
+                            <th width="140">Chức năng</th>
                     </tr>
                 </thead>
                     <tbody>
@@ -136,10 +140,10 @@
                                         <img src="{{ asset('images/product/' . $product->thumbnail) }}" 
                                              alt="{{ $product->name }}" 
                                              class="img-thumbnail" 
-                                             style="width: 88px; height: 88px; object-fit: cover;">
+                                             style="width: 72px; height: 72px; object-fit: cover;">
                                     @else
                                         <div class="bg-light d-flex align-items-center justify-content-center rounded" 
-                                             style="width: 88px; height: 88px;">
+                                             style="width: 72px; height: 72px;">
                                             <i class="bi bi-image text-muted"></i>
                                         </div>
                                     @endif
@@ -147,10 +151,10 @@
                             </td>
                             <td>
                                 <div class="product-info">
-                                    <h6 class="mb-1 fw-bold">{{ $product->name }}</h6>
+                                    <h6 class="mb-1 fw-bold" style="font-size:.88rem;line-height:1.3">{{ $product->name }}</h6>
                                     <small class="text-muted">ID: {{ $product->id }}</small>
                                     @if($product->slug)
-                                        <br><small class="text-muted">Slug: {{ $product->slug }}</small>
+                                        <br><small class="text-muted text-truncate d-block" style="max-width:220px">{{ $product->slug }}</small>
                                     @endif
                                 </div>
                             </td>
@@ -158,30 +162,67 @@
                                 @if($product->category)
                                     <span class="cell-strong">{{ $product->category->name }}</span>
                                 @else
-                                    <span class="text-muted">Chưa phân loại</span>
+                                    <span class="text-muted">—</span>
                                 @endif
                             </td>
                             <td>
                                 @if($product->brand)
                                     <span class="cell-strong">{{ $product->brand->name }}</span>
                                 @else
-                                    <span class="text-muted">Chưa phân loại</span>
+                                    <span class="text-muted">—</span>
                                 @endif
-                        </td>
+                            </td>
+
                             <td>
-                                @php $displayPrice = $product->price_sale ?: $product->price_buy; @endphp
-                                @if($displayPrice)
-                                    <div class="price-strong">{{ number_format($displayPrice) }}₫</div>
+                                @if($product->has_variants)
+                                    @php $range = $product->price_range; @endphp
+                                    <div class="price-strong" style="font-size: 0.85rem;">
+                                        {{ number_format($range['min_actual']) }}₫ - {{ number_format($range['max_actual']) }}₫
+                                    </div>
+                                    @if($range['has_sale'])
+                                        <small class="text-muted text-decoration-line-through">
+                                            {{ number_format($range['min_buy']) }}₫ - {{ number_format($range['max_buy']) }}₫
+                                        </small>
+                                    @endif
                                 @else
-                                    <span class="text-muted">Chưa có giá</span>
+                                    @php $displayPrice = $product->price_sale ?: $product->price_buy; @endphp
+                                    @if($displayPrice)
+                                        <div class="price-strong">{{ number_format($displayPrice) }}₫</div>
+                                        @if($product->price_sale && $product->price_sale < $product->price_buy)
+                                            <small class="text-muted text-decoration-line-through">{{ number_format($product->price_buy) }}₫</small>
+                                        @endif
+                                    @else
+                                        <span class="text-muted">Chưa có giá</span>
+                                    @endif
                                 @endif
-                        </td>
+                            </td>
+                            {{-- TỒN KHO --}}
+                            <td class="text-center">
+                                @php $qty = $product->qty ?? 0; @endphp
+                                <span class="badge {{ $qty > 10 ? 'bg-success' : ($qty > 0 ? 'bg-warning text-dark' : 'bg-danger') }}" style="font-size:.8rem;min-width:36px">
+                                    {{ $qty }}
+                                </span>
+                                @if($product->has_variants)
+                                    <div class="text-muted mt-1" style="font-size:0.7rem; line-height: 1.1;">({{ $product->variants->count() }} biến thể)</div>
+                                @endif
+                            </td>
+                            {{-- VOUCHER count --}}
+                            <td class="text-center">
+                                @php $vCount = $voucherCountByCategory[$product->category_id ?? 0] ?? 0; @endphp
+                                @if($vCount > 0)
+                                    <span class="badge bg-warning text-dark" style="font-size:.8rem;min-width:36px" title="Voucher áp dụng">
+                                        <i class="bi bi-ticket-perforated me-1"></i>{{ $vCount }}
+                                    </span>
+                                @else
+                                    <span class="badge bg-secondary" style="font-size:.8rem;min-width:36px">0</span>
+                                @endif
+                            </td>
                             <td>
                                 @if($product->status == 1)
                                     <span class="status-text status-active"><i class="bi bi-circle-fill me-1"></i>Hoạt động</span>
-                            @else
+                                @else
                                     <span class="status-text status-inactive"><i class="bi bi-circle-fill me-1"></i>Ẩn</span>
-                            @endif
+                                @endif
                             </td>
                             <td>
                                 <div class="btn-group" role="group">
@@ -207,12 +248,12 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="8" class="text-center py-5">
+                            <td colspan="10" class="text-center py-5">
                                 <div class="text-muted">
                                     <i class="bi bi-inbox display-4"></i>
                                     <h5 class="mt-3">Không có sản phẩm nào</h5>
                                     <p>Hãy thêm sản phẩm đầu tiên để bắt đầu</p>
-                                    <a href="#" class="btn btn-primary">
+                                    <a href="{{ route('admin.product.create') }}" class="btn btn-primary">
                                         <i class="bi bi-plus-lg me-2"></i>Thêm sản phẩm
                                     </a>
                                 </div>

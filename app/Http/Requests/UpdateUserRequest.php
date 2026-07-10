@@ -12,18 +12,21 @@ class UpdateUserRequest extends FormRequest
     }
 
     public function rules(): array
-{
-    return [
-        'fullname' => 'required|max:255',
-        'username' => 'required|max:255',
-        'email' => 'required|email',
-        'phone' => 'required',
-        'address' => 'required',
-        'roles' => 'required|in:admin,user', // thêm in:admin,user để tránh lưu sai
-        'thumbnail' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
-        'status' => 'required|in:1,2'
-    ];
-}
+    {
+        $userId = $this->route('user');
+        return [
+            'fullname' => 'required|max:255',
+            'username' => 'required|max:255|unique:users,username,' . $userId,
+            'email' => ['required', new \App\Rules\ValidEmail(true, $userId)],
+            'phone' => ['required', new \App\Rules\ValidPhone(true, $userId)],
+            'address' => 'nullable|string|max:500',
+            'gender' => 'required|string|max:20',
+            'roles' => 'required|in:admin,customer',
+            'password' => 'nullable|min:6',
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'status' => 'required|in:1,2'
+        ];
+    }
 
     public function messages(): array
     {

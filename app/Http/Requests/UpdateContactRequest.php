@@ -15,8 +15,8 @@ class UpdateContactRequest extends FormRequest
     {
         return [
             'name' => 'required|max:255',
-            'email' => 'required|email',
-            'phone' => 'required',
+            'email' => ['required', new \App\Rules\ValidEmail(false)],
+            'phone' => ['required', new \App\Rules\ValidPhone(false)],
             'title' => 'required',
             'content' => 'required',
             'status' => 'required|in:1,2'

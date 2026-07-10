@@ -11,7 +11,7 @@
                 <p class="page-subtitle">Thông tin danh mục và sản phẩm liên quan</p>
             </div>
             <div class="col-auto">
-                <a href="{{ route('admin.category.edit', ['category' => $categories->id]) }}" class="btn btn-primary">
+                <a href="{{ route('admin.category.edit', ['category' => $category->id]) }}" class="btn btn-primary">
                     <i class="bi bi-pencil me-2"></i>Chỉnh sửa
                 </a>
                 <a href="{{ route('admin.category.index') }}" class="btn btn-outline-secondary">
@@ -30,28 +30,28 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <strong>Tên danh mục:</strong>
-                        <div>{{ $categories->name }}</div>
+                        <div>{{ $category->name }}</div>
                     </div>
                     <div class="mb-3">
                         <strong>Slug:</strong>
-                        <div>{{ $categories->slug }}</div>
+                        <div>{{ $category->slug }}</div>
                     </div>
                     <div class="mb-3">
                         <strong>Trạng thái:</strong>
-                        <div>{!! $categories->status == 1 ? '<span class="status-text status-active"><i class="bi bi-circle-fill me-1"></i>Hoạt động</span>' : '<span class="status-text status-inactive"><i class="bi bi-circle-fill me-1"></i>Ẩn</span>' !!}</div>
+                        <div>{!! $category->status == 1 ? '<span class="status-text status-active"><i class="bi bi-circle-fill me-1"></i>Hoạt động</span>' : '<span class="status-text status-inactive"><i class="bi bi-circle-fill me-1"></i>Ẩn</span>' !!}</div>
                     </div>
-                    @if($categories->image)
+                    @if($category->image)
                         <div class="mb-3">
                             <strong>Hình ảnh:</strong>
                             <div class="mt-2">
-                                <img src="{{ asset('images/category/'.$categories->image) }}" alt="Image" class="img-fluid rounded" style="max-width: 280px;">
+                                <img src="{{ asset('images/category/'.$category->image) }}" alt="Image" class="img-fluid rounded" style="max-width: 280px;">
                             </div>
                         </div>
                     @endif
-                    @if($categories->description)
+                    @if($category->description)
                         <div class="mb-0">
                             <strong>Mô tả:</strong>
-                            <div class="mt-1 text-muted">{{ $categories->description }}</div>
+                            <div class="mt-1 text-muted">{{ $category->description }}</div>
                         </div>
                     @endif
                 </div>
@@ -61,7 +61,7 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="mb-0">Sản phẩm trong danh mục</h6>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.product.index', ['category' => $categories->id]) }}">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.product.index', ['category' => $category->id]) }}">
                         Xem tất cả
                     </a>
                 </div>
@@ -77,7 +77,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse(($categories->products ?? collect())->take(10) as $product)
+                                @forelse(($category->products ?? collect())->take(10) as $product)
                                 <tr>
                                     <td>
                                         @if($product->thumbnail)

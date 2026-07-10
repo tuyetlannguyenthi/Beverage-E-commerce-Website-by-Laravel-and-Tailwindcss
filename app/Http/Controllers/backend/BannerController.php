@@ -59,28 +59,29 @@ class BannerController extends Controller
     public function store(StoreBannerRequest $request)
     {
         $banners = new Banner();
+        
         if ($request->hasFile('image')) {
             $file = $request->file('image');
-            $extension = $file->extension();
+            $extension = $file->getClientOriginalExtension();
             $filename = date('YmdHis') . "." . $extension;
             $file->move(public_path('images/banner'), $filename);
             $banners->image = $filename;
-            //
-            $banners->name = $request->name;
-            $banners->link = $request->link;
-            $banners->position = $request->position;
-            $banners->description = $request->description;
-            $banners->sort_order = 0;
-            $banners->created_by = Auth::id() ?? 1;
-            $banners->created_at = date('Y-m-d H:i:s');
-            $banners->status = $request->status;
-            $banners->save();
-            return redirect()->route('admin.banner.index')->with('success', 'Thêm thành công');
-        }
-        else
-        {
+        } else {
             return back()->with('error', 'Chưa chọn hình');
         }
+
+        $banners->name = $request->name;
+        $banners->link = $request->link;
+        $banners->position = $request->position;
+        $banners->description = $request->description;
+        $banners->sort_order = $request->sort_order ?? 0;
+        $banners->created_by = Auth::id() ?? 1;
+        $banners->status = $request->status;
+        
+        if ($banners->save()) {
+            return redirect()->route('admin.banner.index')->with('success', 'Thêm banner thành công');
+        }
+        return back()->with('error', 'Thêm thất bại');
     }
 
     /**
@@ -123,32 +124,35 @@ class BannerController extends Controller
      */
     public function update(UpdateBannerRequest $request, string $id)
     {
-        $banner = Banner::where('id', $id)->first();
+        $banner = Banner::find($id);
+        if (!$banner) {
+            return redirect()->route('admin.banner.index')->with('error', 'Mẫu tin không tồn tại');
+        }
+
         $banner->name = $request->name;
         $banner->link = $request->link;
-        //upload file
+        
         if ($request->hasFile('image')) {
-            //Xóa hình
             if ($banner->image && File::exists(public_path("images/banner/" . $banner->image))) {
                 File::delete(public_path("images/banner/" . $banner->image));
             }
             $file = $request->file('image');
-            $extension = $file->extension();
+            $extension = $file->getClientOriginalExtension();
             $filename = date('YmdHis') . "." . $extension;
             $file->move(public_path('images/banner'), $filename);
             $banner->image = $filename;
         }
-        //end upload fiel
+
         $banner->position = $request->position;
         $banner->description = $request->description;
-        $banner->sort_order = $request->sort_order;
+        $banner->sort_order = $request->sort_order ?? 0;
         $banner->updated_by = Auth::id() ?? 1;
-        $banner->updated_at = date('Y-m-d H:i:s');
         $banner->status = $request->status;
+        
         if ($banner->save()) {
-            return redirect()->route('admin.banner.index')->with('success', 'Banner update successfully');
+            return redirect()->route('admin.banner.index')->with('success', 'Cập nhật banner thành công');
         }
-        return redirect()->back()->with('error', 'Failed to create banner');
+        return redirect()->back()->with('error', 'Cập nhật thất bại');
     }
 
     /**

@@ -15,13 +15,9 @@ class UpdatePostRequest extends FormRequest
     {
         return [
             'title' => 'required|max:255',
-            'slug' => 'required',
             'content' => 'required',
-            'thumbnail' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
-            'topic_id' => 'required',
             'type' => 'required',
-            'description' => 'required',
-            'status' => 'required|in:1,2'
+            'status' => 'required'
         ];
     }
 

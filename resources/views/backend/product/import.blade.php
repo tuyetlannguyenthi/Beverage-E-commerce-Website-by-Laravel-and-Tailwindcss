@@ -30,8 +30,8 @@
                         <li><strong>name</strong> - Tên sản phẩm (bắt buộc)</li>
                         <li><strong>category</strong> - Danh mục (tự động tạo nếu chưa có)</li>
                         <li><strong>brand</strong> - Thương hiệu (tự động tạo nếu chưa có)</li>
-                        <li><strong>price_buy</strong> - Giá nhập (số)</li>
-                        <li><strong>price_sale</strong> - Giá bán (số)</li>
+                        <li><strong>price_buy</strong> - Giá bán (số)</li>
+                        <li><strong>price_sale</strong> - Giá sale (số)</li>
                         <li><strong>qty</strong> - Số lượng (số)</li>
                     </ul>
                 </div>

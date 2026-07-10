@@ -1,169 +1,186 @@
-<x-layout-admin>
-    <x-slot:title>
-        Thêm mới Bài Viết
-    </x-slot>
+@extends('backend.layouts.app')
 
-    <div>
-        <form action="{{ route('admin.post.store') }}" method="post" enctype="multipart/form-data">
-            @csrf
-            <div class="flex justify-between items-start mb-3 p-3 gap-5 rounded-md border">
-                <h3 class="text-xl font-bold text-gray-900">Quản Lí Bài Viết</h3>
-                <div class="flex gap-3">
-                    <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
-                        Lưu
-                    </button>
-                    <a href="{{ route('admin.post.index') }}" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-                        Quay lại
-                    </a>
-                </div>
+@section('title', 'Thêm Bài Viết Mới')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h1 class="page-title">Thêm Bài Viết Mới</h1>
+                <p class="page-subtitle">Tạo bài viết mới</p>
             </div>
-
-            <div class="grid grid-cols-3 gap-5">
-                <!-- Cột trái -->
-                <div class="col-span-2 bg-white p-4 rounded-md shadow">
-                    <!-- Tiêu đề -->
-                    <div class="mb-4">
-                        <label for="title" class="block text-base font-medium text-gray-600">
-                            Tiêu đề <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" id="title" name="title" value="{{ old('title') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @error('title')
-                            <div class="text-red-500 text-sm mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Slug -->
-                    <div class="mb-4">
-                        <label for="slug" class="block text-base font-medium text-gray-600">
-                            Slug <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" id="slug" name="slug" value="{{ old('slug') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @error('slug')
-                            <div class="text-red-500 text-sm mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Nội dung -->
-                    <div class="mb-4">
-                        <label for="content" class="block text-base font-medium text-gray-600">
-                            Nội Dung <span class="text-red-500">*</span>
-                        </label>
-                        <textarea id="content" name="content" rows="6"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">{{ old('content') }}</textarea>
-                        @error('content')
-                            <div class="text-red-500 text-sm mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <!-- Mô tả -->
-                    <div class="mb-4">
-                        <label for="description" class="block text-base font-medium text-gray-600">
-                            Mô tả
-                        </label>
-                        <textarea id="description" name="description" rows="4"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">{{ old('description') }}</textarea>
-                    </div>
-
-                    <!-- Hình ảnh -->
-                    <div class="mb-4">
-                        <label for="thumbnail" class="block text-base font-medium text-gray-600">
-                            Hình ảnh <span class="text-red-500">*</span>
-                        </label>
-                        <input type="file" id="thumbnail" name="thumbnail"
-                            class="mt-1 block w-full text-base text-gray-500
-                            file:mr-4 file:py-2 file:px-4
-                            file:rounded-md file:border-0
-                            file:text-sm file:font-semibold
-                            file:bg-indigo-50 file:text-indigo-700
-                            hover:file:bg-indigo-100">
-                        @error('thumbnail')
-                            <div class="text-red-500 text-sm mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-                </div>
-
-                <!-- Cột phải -->
-                <div class="bg-white p-4 rounded-md shadow space-y-4">
-                    <!-- Loại -->
-                    <div>
-                        <label for="type" class="block text-base font-medium text-gray-600">
-                            Loại <span class="text-red-500">*</span>
-                        </label>
-                        <select id="type" name="type"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            @foreach($types as $type)
-                                <option value="{{ $type }}">{{ $type }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Chủ đề -->
-                    <div>
-                        <label for="topic_id" class="block text-base font-medium text-gray-600">
-                            Chủ đề <span class="text-red-500">*</span>
-                        </label>
-                        <select id="topic_id" name="topic_id"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            @foreach($topics as $topic)
-                                <option value="{{ $topic->id }}">{{ $topic->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Sắp xếp -->
-                    <div>
-                        <label for="sort_order" class="block text-base font-medium text-gray-600">
-                            Sắp xếp <span class="text-red-500">*</span>
-                        </label>
-                        <select id="sort_order" name="sort_order"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            @foreach($posts as $post)
-                                <option value="{{ $post->id }}">Sau: {{ $post->title }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Trạng thái -->
-                    <div>
-                        <label for="status" class="block text-base font-medium text-gray-600">
-                            Trạng thái
-                        </label>
-                        <select id="status" name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            <option value="2">Chưa xuất bản</option>
-                            <option value="1">Xuất bản</option>
-                        </select>
-                    </div>
-                </div>
+            <div class="col-auto">
+                <a href="{{ route('admin.post.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Quay lại
+                </a>
             </div>
-        </form>
+        </div>
     </div>
 
-    <!-- CKEditor -->
-    <script src="https://cdn.ckeditor.com/4.20.0/full/ckeditor.js"></script>
-<script>
-    CKEDITOR.replace('content', {
-        removePlugins: 'exportpdf', // Vô hiệu hóa Export PDF
-        filebrowserUploadUrl: "{{ route('admin.upload.ckeditor') }}?_token={{ csrf_token() }}", // URL upload Laravel
-        filebrowserUploadMethod: 'form', // Phương thức POST
-        height: 400, // Chiều cao editor
-        toolbarGroups: [
-            { name: 'clipboard', groups: [ 'clipboard', 'undo' ] },
-            { name: 'basicstyles', groups: [ 'basicstyles', 'cleanup' ] },
-            { name: 'paragraph', groups: [ 'list', 'indent', 'blocks', 'align' ] },
-            { name: 'links' },
-            { name: 'insert' },
-            { name: 'styles' },
-            { name: 'colors' },
-            { name: 'tools' },
-            { name: 'document', groups: [ 'mode', 'document', 'doctools' ] }
-        ],
-        removeButtons: 'Subscript,Superscript,Anchor,Styles,SpecialChar', // Tùy chọn loại bỏ thêm nút không cần
-        extraPlugins: 'uploadimage', // Kích hoạt plugin upload hình (nếu cần)
-        imageUploadUrl: "{{ route('admin.upload.ckeditor') }}?_token={{ csrf_token() }}" // đảm bảo upload image
-    });
-</script>
+    <form action="{{ route('admin.post.store') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Nội dung bài viết</h5></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Tiêu đề <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title"
+                                   value="{{ old('title') }}" required>
+                            @error('title')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        </div>
 
-</x-layout-admin>
+                        <div class="mb-3">
+                            <label for="slug" class="form-label">Slug</label>
+                            <input type="text" class="form-control" id="slug" name="slug"
+                                   value="{{ old('slug') }}" placeholder="tu-dong-tao-tu-tieu-de">
+                            <small class="text-muted">Tự động tạo từ tiêu đề nếu để trống.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Mô tả ngắn</label>
+                            <textarea class="form-control" id="description" name="description" rows="3">{{ old('description') }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="content" class="form-label">Nội dung <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="content" name="content" rows="10">{{ old('content') }}</textarea>
+                            @error('content')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h5 class="mb-0"><i class="bi bi-image me-2"></i>Hình ảnh đại diện</h5></div>
+                    <div class="card-body">
+                        <input type="file" class="form-control" id="thumbnail" name="thumbnail" accept="image/*">
+                        @error('thumbnail')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        <div class="mt-3 text-center" id="imgPreview" style="display:none;">
+                            <img src="" alt="Preview" class="img-thumbnail" style="max-width:100%;max-height:300px;object-fit:contain;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3">Cài đặt xuất bản</h6>
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Trạng thái</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="1" {{ old('status', 1) == 1 ? 'selected' : '' }}>Xuất bản</option>
+                                <option value="2" {{ old('status') == 2 ? 'selected' : '' }}>Ẩn</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="topic_id" class="form-label">Chủ đề</label>
+                            <select class="form-select" id="topic_id" name="topic_id">
+                                <option value="">-- Chọn chủ đề --</option>
+                                @foreach($topics as $topic)
+                                    <option value="{{ $topic->id }}" {{ old('topic_id') == $topic->id ? 'selected' : '' }}>
+                                        {{ $topic->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="type" class="form-label">Loại bài viết</label>
+                            <select class="form-select" id="type" name="type">
+                                @if(isset($types))
+                                    @foreach($types as $type)
+                                        <option value="{{ $type }}" {{ old('type') == $type ? 'selected' : '' }}>{{ $type }}</option>
+                                    @endforeach
+                                @else
+                                    <option value="post">Bài viết</option>
+                                    <option value="page">Trang</option>
+                                    <option value="news">Tin tức</option>
+                                @endif
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="sort_order" class="form-label">Thứ tự</label>
+                            <input type="number" class="form-control" id="sort_order" name="sort_order"
+                                   value="{{ old('sort_order', 0) }}" min="0">
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-save me-2"></i>Lưu bài viết
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.ckeditor.com/4.20.0/full/ckeditor.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // CKEditor
+    CKEDITOR.replace('content', {
+        removePlugins: 'exportpdf',
+        filebrowserUploadUrl: "{{ route('admin.upload.ckeditor') }}?_token={{ csrf_token() }}",
+        filebrowserUploadMethod: 'form',
+        height: 400,
+    });
+
+    // Slug từ tiêu đề
+    const titleInput = document.getElementById('title');
+    const slugInput = document.getElementById('slug');
+
+    function removeVietnameseTones(str) {
+        str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g,"a");
+        str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g,"e");
+        str = str.replace(/ì|í|ị|ỉ|ĩ/g,"i");
+        str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g,"o");
+        str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g,"u");
+        str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g,"y");
+        str = str.replace(/đ/g,"d");
+        str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g,"A");
+        str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g,"E");
+        str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g,"I");
+        str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g,"O");
+        str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g,"U");
+        str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g,"Y");
+        str = str.replace(/Đ/g,"D");
+        str = str.replace(/\u0300|\u0301|\u0303|\u0309|\u0323/g,"");
+        str = str.replace(/\u02C6|\u0306|\u031B/g,"");
+        str = str.trim();
+        return str;
+    }
+
+    titleInput.addEventListener('input', function() {
+        if (slugInput.value.trim() === '' || slugInput.dataset.auto === 'true') {
+            slugInput.dataset.auto = 'true';
+            slugInput.value = removeVietnameseTones(this.value).toLowerCase()
+                .replace(/\s+/g, '-').replace(/[^\w\-]+/g, '')
+                .replace(/\-\-+/g, '-').replace(/^-+/, '').replace(/-+$/, '');
+        }
+    });
+    slugInput.addEventListener('input', function() { this.dataset.auto = 'false'; });
+
+    // Image preview
+    document.getElementById('thumbnail').addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            const reader = new FileReader();
+            const preview = document.getElementById('imgPreview');
+            reader.onload = e => {
+                preview.querySelector('img').src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(this.files[0]);
+        }
+    });
+});
+</script>
+@endpush

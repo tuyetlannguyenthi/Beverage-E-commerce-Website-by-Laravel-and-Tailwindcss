@@ -1,88 +1,116 @@
-<x-layout-admin>
-    <div class="bg-white rounded-lg shadow-md">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-        <div class="p-4 border-b border-gray-200">
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-800">Quản lý Menu</h2>
-                <div class="space-x-2">
-                    <a href="{{ route('admin.menu.create') }}" class="px-3 py-2 bg-green-500 text-white rounded hover:bg-green-600 inline-flex items-center">
-                        <i class="fa-solid fa-plus mr-2"></i>
-                        Thêm
-                    </a>
-                    <a href="{{ route('admin.menu.trash') }}" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 inline-flex items-center">
-                        <i class="fa-solid fa-trash mr-2"></i>
-                        Thùng rác
-                    </a>
-                </div>
+@extends('backend.layouts.app')
+
+@section('title', 'Quản lý Menu')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h1 class="page-title">Quản lý Menu</h1>
+                <p class="page-subtitle">Quản lý menu điều hướng website</p>
+            </div>
+            <div class="col-auto d-flex gap-2">
+                <a href="{{ route('admin.menu.create') }}" class="btn btn-success">
+                    <i class="bi bi-plus-lg me-2"></i>Thêm Menu
+                </a>
+                <a href="{{ route('admin.menu.trash') }}" class="btn btn-danger">
+                    <i class="bi bi-trash me-2"></i>Thùng Rác
+                </a>
             </div>
         </div>
-
-        {{-- Table --}}
-        <div class="p-4">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="w-12 px-4 py-3 text-center">#</th>
-                
-                        <th class="px-4 py-3 text-left">Tên Menu</th>
-                        <th class="px-4 py-3 text-left">Liên Kết</th>
-                        <th class="px-4 py-3 text-left">Vị Trí</th>
-                        <th class="px-4 py-3 text-left">Loại</th>
-                        <th class="w-48 px-4 py-3 text-center">Chức năng</th>
-                        <th class="w-20 px-4 py-3 text-center">ID</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($menus as $menu)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-center">
-                            <input type="checkbox" class="rounded border-gray-300">
-                        </td>
-                        
-                        <td class="px-4 py-3">{{ $menu->name }}</td>
-                        <td class="px-4 py-3">{{ $menu->link }}</td>
-                        <td class="px-4 py-3">{{ $menu->position }}</td>
-                        <td class="px-4 py-3">{{ $menu->type }}</td>
-                        <td class="px-4 py-3 text-center space-x-2">
-                            {{-- Status button --}}
-                            @if ($menu->status==1)
-                                <a href="{{ route('admin.menu.status', ['menu'=>$menu->id]) }}" class="inline-flex p-1 bg-green-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-toggle-on"></i>
-                                </a>
-                            @else
-                                <a href="{{ route('admin.menu.status', ['menu'=>$menu->id]) }}" class="inline-flex p-1 bg-red-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-toggle-off"></i>
-                                </a>
-                            @endif
-
-                            {{-- Show button --}}
-                            <a href="{{ route('admin.menu.show', ['menu' => $menu->id]) }}" 
-                                class="inline-flex p-1 bg-green-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-eye"></i>
-                            </a>
-
-                            {{-- Edit button --}}
-                            <a href="{{ route('admin.menu.edit', ['menu' => $menu->id]) }}" 
-                                class="inline-flex p-1 bg-yellow-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-edit"></i>
-                            </a>
-
-                            {{-- Delete button --}}
-                            <a href="{{ route('admin.menu.delete', ['menu' => $menu->id]) }}" 
-                                class="inline-flex p-1 bg-red-600 text-white rounded hover:opacity-75">
-                                <i class="fa-solid fa-trash"></i>
-                            </a>
-                        </td>
-                        <td class="px-4 py-3 text-center">{{ $menu->id }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-
-        {{-- Pagination --}}
-        <div class="p-4 border-t border-gray-200">
-            {{ $menus->links() }}
-        </div>
     </div>
-</x-layout-admin>
+
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>Danh sách Menu
+                <span class="badge bg-primary ms-2">{{ $menus->total() }}</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th width="60">ID</th>
+                            <th>Tên Menu</th>
+                            <th>Liên kết</th>
+                            <th width="120">Vị trí</th>
+                            <th width="100">Loại</th>
+                            <th width="120">Trạng thái</th>
+                            <th width="200">Chức năng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($menus as $menu)
+                        <tr>
+                            <td class="cell-strong">{{ $menu->id }}</td>
+                            <td class="fw-bold">{{ $menu->name }}</td>
+                            <td><small class="text-muted">{{ $menu->link }}</small></td>
+                            <td><span class="badge bg-secondary">{{ $menu->position }}</span></td>
+                            <td><small>{{ $menu->type }}</small></td>
+                            <td>
+                                @if($menu->status == 1)
+                                    <span class="status-text status-active"><i class="bi bi-circle-fill me-1"></i>Hiển thị</span>
+                                @else
+                                    <span class="status-text status-inactive"><i class="bi bi-circle-fill me-1"></i>Ẩn</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ route('admin.menu.show', $menu->id) }}"
+                                       class="btn btn-outline-info btn-icon" title="Xem">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ route('admin.menu.edit', $menu->id) }}"
+                                       class="btn btn-outline-warning btn-icon" title="Sửa">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{{ route('admin.menu.status', $menu->id) }}"
+                                       class="btn btn-outline-secondary btn-icon" title="Đổi trạng thái">
+                                        <i class="bi bi-toggle-on"></i>
+                                    </a>
+                                    <a href="{{ route('admin.menu.delete', $menu->id) }}"
+                                       class="btn btn-outline-danger btn-icon"
+                                       onclick="return confirm('Xóa menu \"{{ $menu->name }}\"?')"
+                                       title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <div class="text-muted">
+                                    <i class="bi bi-list-ul display-4"></i>
+                                    <h5 class="mt-3">Không có menu nào</h5>
+                                    <a href="{{ route('admin.menu.create') }}" class="btn btn-primary mt-2">
+                                        <i class="bi bi-plus-lg me-2"></i>Thêm menu
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if($menus->hasPages())
+        <div class="card-footer">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-muted">Hiển thị {{ $menus->firstItem() }} đến {{ $menus->lastItem() }} / {{ $menus->total() }}</div>
+                {{ $menus->links() }}
+            </div>
+        </div>
+        @endif
+    </div>
+</div>
+@endsection

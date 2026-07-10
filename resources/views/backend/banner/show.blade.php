@@ -1,87 +1,106 @@
-<x-layout-admin>
-    <div class="bg-white rounded-lg shadow-md">
-        <div class="p-4 border-b border-gray-200">
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-800">Quản lý Banner</h2>
-                <div>
-                    <a href="{{ route('admin.banner.edit', ['banner' => $banners->id]) }}" 
-                        class="px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 inline-flex items-center">
-                        <i class="fa-solid fa-edit mr-2"></i>
-                        Chỉnh sửa
-                    </a>
-                    <a href="{{ route('admin.banner.delete', ['banner' => $banners->id]) }}" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 inline-flex items-center">
-                        <i class="fa-solid fa-trash mr-2"></i>
-                        Thùng rác
-                    </a>
-                    <a href="{{ route('admin.banner.index') }}" class="px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 inline-flex items-center">
-                        <i class="fa-sharp fa-solid fa-arrow-rotate-left" style="color: #f5f8f9;"></i>
-                        Về danh sách
-                    </a>
+@extends('backend.layouts.app')
 
+@section('title', 'Chi tiết Banner')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="page-title text-2xl font-bold text-gray-800">Chi tiết Banner #{{ $banners->id }}</h1>
+            <p class="page-subtitle text-gray-600 mt-1">Thông tin chi tiết về banner: {{ $banners->name }}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ route('admin.banner.edit', $banners->id) }}" class="btn btn-warning px-4 py-2 rounded-lg shadow-sm">
+                <i class="bi bi-pencil me-2"></i>Chỉnh sửa
+            </a>
+            <a href="{{ route('admin.banner.index') }}" class="btn btn-outline-secondary px-4 py-2 rounded-lg">
+                <i class="bi bi-arrow-left me-2"></i>Quay lại
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-xl mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 text-primary fw-bold"><i class="bi bi-image me-2"></i>Hình ảnh Banner</h5>
+                </div>
+                <div class="card-body text-center p-4">
+                    <img src="{{ asset('images/banner/' . $banners->image) }}" 
+                         alt="{{ $banners->name }}" 
+                         class="img-fluid rounded shadow-sm" 
+                         style="max-height: 500px; width: 100%; object-fit: contain;">
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-xl">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 text-primary fw-bold"><i class="bi bi-info-circle me-2"></i>Thông tin chi tiết</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover align-middle mb-0">
+                        <tbody>
+                            <tr>
+                                <th class="bg-light ps-4" style="width: 200px;">Tên Banner</th>
+                                <td class="ps-4 fw-bold">{{ $banners->name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light ps-4">Vị trí</th>
+                                <td class="ps-4"><span class="badge bg-info text-white px-3">{{ $banners->position }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light ps-4">Mô tả</th>
+                                <td class="ps-4">{{ $banners->description }}</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light ps-4">Thứ tự sắp xếp</th>
+                                <td class="ps-4">{{ $banners->sort_order }}</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light ps-4">Trạng thái</th>
+                                <td class="ps-4">
+                                    @if($banners->status == 1)
+                                        <span class="badge bg-success">Hiển thị</span>
+                                    @else
+                                        <span class="badge bg-danger">Ẩn</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
-        <div class="p-4">
-            <table class="min-w-full border border-gray-200">
-                <thead>
-                    <tr>
-                        <th class="w-48 px-4 py-2 bg-gray-50 text-left">Thuộc tính</th>
-                        <th class="px-4 py-2 bg-gray-50 text-left">Giá trị</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Id</td>
-                        <td class="px-4 py-2">{{ $banners->id }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Tên</td>
-                        <td class="px-4 py-2">{{ $banners->name }}</td>
-                    </tr>
-                   
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Ảnh</td>
-                        <td class="px-4 py-2">
-                            <img src="{{ asset('images/banner/' . $banners->image) }}" 
-                                alt="{{ $banners->name }}"
-                                class="max-w-xs">
-                        </td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Link</td>
-                        <td class="px-4 py-2">{{ $banners->link }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Position</td>
-                        <td class="px-4 py-2">{{ $banners->position }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Description</td>
-                        <td class="px-4 py-2">{{ $banners->description }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Created at</td>
-                        <td class="px-4 py-2">{{ $banners->created_at }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Created by</td>
-                        <td class="px-4 py-2">{{ $banners->created_by }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Updated at</td>
-                        <td class="px-4 py-2">{{ $banners->updated_at }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Updated by</td>
-                        <td class="px-4 py-2">{{ $banners->updated_by ?? 'Null' }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Status</td>
-                        <td class="px-4 py-2">{{ $banners->status }}</td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-xl">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 text-primary fw-bold"><i class="bi bi-clock-history me-2"></i>Nhật ký hệ thống</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted small d-block">ID Hệ thống</label>
+                        <span class="fw-bold">#{{ $banners->id }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small d-block">Ngày tạo</label>
+                        <span>{{ $banners->created_at->format('d/m/Y H:i:s') }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small d-block">Người tạo (ID)</label>
+                        <span>{{ $banners->created_by }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small d-block">Cập nhật cuối</label>
+                        <span>{{ $banners->updated_at->format('d/m/Y H:i:s') }}</span>
+                    </div>
+                    <div class="mb-0">
+                        <label class="text-muted small d-block">Người cập nhật (ID)</label>
+                        <span>{{ $banners->updated_by ?? 'N/A' }}</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-</x-layout-admin>
+</div>
+@endsection

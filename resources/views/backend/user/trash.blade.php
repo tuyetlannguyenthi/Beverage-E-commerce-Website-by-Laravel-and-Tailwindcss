@@ -1,76 +1,78 @@
-<x-layout-admin>
-    <div class="bg-white rounded-lg shadow-md">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-        <div class="p-4 buser-b buser-gray-200">
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-800">Thùng Rác User</h2>
-                <div class="space-x-2">
-                    <a href="{{ route('admin.user.index') }}" class="px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 inline-flex items-center">
-                        <i class="fa-sharp fa-solid fa-arrow-rotate-left" style="color: #f5f8f9;"></i>
-                        Về danh sách
-                    </a>
-                </div>
+@extends('backend.layouts.app')
+
+@section('title', 'Thùng rác Người Dùng')
+
+@section('content')
+<div class="main-content">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title text-danger">Thùng rác Người Dùng</h1>
+            <p class="page-subtitle">Danh sách người dùng đã bị xóa tạm thời</p>
+        </div>
+        <a href="{{ route('admin.user.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Quay lại danh sách
+        </a>
+    </div>
+
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4" style="width: 80px;">Hình</th>
+                            <th>Họ tên / Tài khoản</th>
+                            <th>Email</th>
+                            <th>Ngày xóa</th>
+                            <th class="text-end pe-4" style="width: 200px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($users as $user)
+                            <tr>
+                                <td class="ps-4">
+                                    <img src="{{ asset('images/user/' . ($user->thumbnail ?: 'default-user.png')) }}" 
+                                         class="rounded-circle grayscale opacity-75" style="width: 48px; height: 48px; object-fit: cover;">
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ $user->fullname }}</div>
+                                    <div class="text-muted small">@ {{ $user->username }}</div>
+                                </td>
+                                <td>{{ $user->email }}</td>
+                                <td>{{ $user->deleted_at->format('d/m/Y H:i') }}</td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group shadow-sm bg-white rounded-pill overflow-hidden">
+                                        <a href="{{ route('admin.user.restore', $user->id) }}" class="btn btn-sm btn-light border-0" title="Khôi phục">
+                                            <i class="bi bi-arrow-counterclockwise text-success"></i>
+                                        </a>
+                                        <form action="{{ route('admin.user.destroy', $user->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa vĩnh viễn người dùng này?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-light border-0" title="Xóa vĩnh viễn">
+                                                <i class="bi bi-trash text-danger"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    Thùng rác trống.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
-
-        {{-- Table --}}
-        <div class="p-4">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="w-12 px-4 py-3 text-center">#</th>
-                        <th class="w-32 px-4 py-3 text-left">Hình</th>
-                        <th class="px-4 py-3 text-left">Fullname</th>
-                        <th class="px-4 py-3 text-left">Username</th>
-                        <th class="px-4 py-3 text-left">Quyền</th>
-                        <th class="px-4 py-3 text-left">Email</th>
-                        <th class="px-4 py-3 text-left">Phone</th>
-                        <th class="px-4 py-3 text-left">Address</th>
-                        <th class="w-48 px-4 py-3 text-center">Chức năng</th>
-                        <th class="w-20 px-4 py-3 text-center">ID</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($users as $user)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-center">
-                            <input type="checkbox" class="rounded buser-gray-300">
-                        </td>
-                        <td class="px-4 py-3">
-                            <img src="{{ asset('images/user/' . $user->thumbnail) }}" alt="{{ $user->fullname.'.jpg' }}" 
-                                class="w-20 h-20 object-cover rounded">
-                        </td>
-                        <td class="px-4 py-3">{{ $user->fullname }}</td>
-                        <td class="px-4 py-3">{{ $user->username }}</td>
-                        <td class="px-4 py-3">{{ $user->roles }}</td>
-                        <td class="px-4 py-3">{{ $user->email }}</td>
-                        <td class="px-4 py-3">{{ $user->phone }}</td>
-                        <td class="px-4 py-3">{{ $user->address }}</td>
-         
-                        <td class="px-4 py-3 text-center space-x-2">
-                            {{-- Status button --}}
-                            <a href="{{ route('admin.user.restore', ['user' => $user->id]) }}" 
-                                class="inline-flex p-1 bg-blue-600 text-white rounded hover:opacity-75">
-                                <i class="fa-sharp fa-solid fa-arrow-rotate-left"></i>
-                            </a>                
-                            <form action="{{ route('admin.user.destroy', ['user'=>$user->id])}}" class="inline" method="post">
-                                @csrf
-                                @method('DELETE')   
-                                <button type="submit" class="bg-red-600 py-1 px-1.5 text-white mx-0.5">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </form>
-                        </td>
-                        <td class="px-4 py-3 text-center">{{ $user->id }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-
-        {{-- Pagination --}}
-        <div class="p-4 buser-t buser-gray-200">
-            {{ $users->links() }}
-        </div>
     </div>
-</x-layout-admin>
+</div>
+@endsection

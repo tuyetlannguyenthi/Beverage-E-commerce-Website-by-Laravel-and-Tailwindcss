@@ -15,9 +15,9 @@ const pendingOrders = new Map();
 
 async function buildPaymentUrl(opts = {}) {
     const vnpay = new VNPay({
-        tmnCode: 'NXINBFZ7',
-        secureSecret: 'DKEB25B3IU0BSO4ICN8HIR61BS55SGTP',
-        vnpayHost: 'https://sandbox.vnpayment.vn',
+        tmnCode: process.env.VNPAY_TMN_CODE || 'C8A8OQSJ',
+        secureSecret: process.env.VNPAY_HASH_SECRET || 'AAUNWC7FG4HD46C3H0NHL41KD3IICNCA',
+        vnpayHost: process.env.VNPAY_URL || 'https://sandbox.vnpayment.vn',
         testMode: true,
         hashAlgorithm: 'SHA512',
         loggerFn: ignoreLogger,

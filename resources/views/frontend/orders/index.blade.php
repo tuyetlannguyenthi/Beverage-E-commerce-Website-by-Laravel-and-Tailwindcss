@@ -55,17 +55,31 @@
                                         Thanh toán: <span class="font-medium text-slate-700">{{ $order->payment === 'vnpay' ? 'VNPay' : 'COD' }}</span>
                                     </div>
                                     <div class="flex items-center gap-2">
-                                        @if($order->status == 1)
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                                <i class="fa-solid fa-clock mr-1"></i>Đang xác nhận
+                                        <!-- DEBUG -->
+                                        <span class="text-xs text-red-500">[{{ gettype($order->status) }}: {{ var_export($order->status, true) }}]</span>
+                                        @if((int)$order->status === 0)
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                                <i class="fa-solid fa-clock mr-1"></i>Chờ xác nhận
                                             </span>
-                                        @elseif($order->status == 2)
+                                        @elseif((int)$order->status === 1)
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                <i class="fa-solid fa-check-circle mr-1"></i>Đã xác nhận
+                                            </span>
+                                        @elseif((int)$order->status === 2)
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                                                 <i class="fa-solid fa-truck mr-1"></i>Đang giao
                                             </span>
-                                        @elseif($order->status == 3)
+                                        @elseif((int)$order->status === 3)
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                <i class="fa-solid fa-check-circle mr-1"></i>Đã giao
+                                                <i class="fa-solid fa-house-check mr-1"></i>Đã giao
+                                            </span>
+                                        @elseif((int)$order->status === 4)
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                                <i class="fa-solid fa-times-circle mr-1"></i>Đã hủy
+                                            </span>
+                                        @elseif((int)$order->status === 5)
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                                                <i class="fa-solid fa-undo mr-1"></i>Hoàn hàng
                                             </span>
                                         @else
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
@@ -80,32 +94,55 @@
                         <!-- Status badge moved to center section for better visibility -->
                         <div class="flex justify-center mb-6">
                             <div class="px-6 py-3 rounded-2xl text-base font-bold flex items-center gap-3 shadow-lg
-                                @if($order->status == 1)
-                                    bg-gradient-to-r from-yellow-100 to-orange-100 text-yellow-800 border-2 border-yellow-200
-                                @elseif($order->status == 2)
-                                    bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 border-2 border-blue-200
-                                @elseif($order->status == 3)
-                                    bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 border-2 border-green-200
-                                @else
-                                    bg-gradient-to-r from-gray-100 to-slate-100 text-gray-800 border-2 border-gray-200
-                                @endif
+                                @if($order->payment === 'vnpay' && (int)$order->status === 1)
+            bg-gradient-to-r from-yellow-100 to-orange-100 text-yellow-800 border-2 border-yellow-200 /* Đang xác nhận cho VNPay */
+        @elseif((int)$order->status === 0)
+            bg-gradient-to-r from-gray-100 to-slate-100 text-gray-800 border-2 border-gray-200
+        @elseif((int)$order->status === 1)
+            bg-gradient-to-r from-yellow-100 to-orange-100 text-yellow-800 border-2 border-yellow-200 /* Đã xác nhận */
+        @elseif((int)$order->status === 2)
+            bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 border-2 border-blue-200
+        @elseif((int)$order->status === 3)
+            bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 border-2 border-green-200
+        @elseif((int)$order->status === 4)
+            bg-gradient-to-r from-red-100 to-rose-100 text-red-800 border-2 border-red-200
+        @elseif((int)$order->status === 5)
+            bg-gradient-to-r from-purple-100 to-fuchsia-100 text-purple-800 border-2 border-purple-200
+        @else
+            bg-gradient-to-r from-gray-100 to-slate-100 text-gray-800 border-2 border-gray-200
+        @endif
                             ">
-                                @if($order->status == 1)
+                                @if((int)$order->status === 0)
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    Đang xác nhận
-                                @elseif($order->status == 2)
+                                    Chờ xác nhận
+                                @elseif((int)$order->status === 1)
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    @if($order->payment === 'vnpay') Đang xác nhận @else Đã xác nhận @endif
+                                @elseif((int)$order->status === 2)
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
                                         <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM6.5 6a.5.5 0 000 1h7a.5.5 0 000-1h-7z"/>
                                     </svg>
                                     Đang giao
-                                @elseif($order->status == 3)
+                                @elseif((int)$order->status === 3)
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                                     </svg>
                                     Đã giao
+                                @elseif((int)$order->status === 4)
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    Đã hủy
+                                @elseif((int)$order->status === 5)
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
+                                    Hoàn hàng
                                 @else
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
@@ -151,11 +188,24 @@
                             </div>
                         </div>
                         
-                        <!-- View details button moved to bottom right for better positioning -->
-                        <div class="flex justify-end">
-                            <a href="{{ route('site.orders.show', $order->id) }}" 
-                               class="inline-flex items-center j">
-                              
+                        <!-- Buttons: Chỉnh sửa + Xem chi tiết -->
+                        <div class="flex justify-end gap-3">
+                            {{-- Nút Chỉnh sửa: COD + status 0 | VNPay + status 1 --}}
+                            @if(($order->payment !== 'vnpay' && (int)$order->status === 0) || ($order->payment === 'vnpay' && (int)$order->status === 1))
+                                <a href="{{ route('site.orders.edit', $order->id) }}"
+                                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                    Chỉnh sửa
+                                </a>
+                            @endif
+                            <a href="{{ route('site.orders.show', $order->id) }}"
+                               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
                                 Xem chi tiết
                             </a>
                         </div>

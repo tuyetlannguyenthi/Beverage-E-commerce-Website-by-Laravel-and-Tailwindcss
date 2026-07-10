@@ -12,6 +12,10 @@ class UserController extends Controller
 {
     function login()
     {
+        // Nếu đã đăng nhập rồi thì không cho vào trang login nữa
+        if (Auth::check()) {
+            return redirect()->route('site.home');
+        }
         return view('frontend.login');
     }
 
@@ -32,7 +36,10 @@ class UserController extends Controller
         $user = User::where($args)->first();
         if ($user != null) {
             if (Hash::check($password, $user->password)) {
+                // Đăng nhập qua Auth guard (đồng bộ với admin)
+                Auth::login($user);
                 session()->put('user_site', $user);
+                session()->put('username', $user->username);
                 return redirect()->route('site.home')->with('success', 'Đăng nhập thành công');
             } else {
                 return redirect()->route('site.login')->with('error', 'Mật khẩu không đúng');
@@ -46,9 +53,14 @@ class UserController extends Controller
     {
         // Xóa thông tin người dùng khỏi session
         session()->forget('user_site');
+        session()->forget('username');
         
-        // Đăng xuất người dùng
+        // Đăng xuất người dùng (Auth guard)
         Auth::logout();
+        
+        // Invalidate session để bảo mật
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
         
         // Chuyển hướng về trang đăng nhập
         return redirect()->route('site.login')->with('success', 'Đăng xuất thành công');
@@ -56,7 +68,11 @@ class UserController extends Controller
 
     function register()
     {
-        return view('frontend.register'); // Return the registration view
+        // Nếu đã đăng nhập rồi thì không cho vào trang đăng ký
+        if (Auth::check()) {
+            return redirect()->route('site.home');
+        }
+        return view('frontend.register');
     }
 
     function doRegister(Request $request)
@@ -64,7 +80,7 @@ class UserController extends Controller
         // Validate the request
         $request->validate([
             'username' => 'required|string|max:255|unique:users',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => ['required', 'string', 'max:255', new \App\Rules\ValidEmail(true)],
             'password' => 'required|string|min:8|confirmed',
         ]);
 
@@ -106,8 +122,8 @@ class UserController extends Controller
 
         $request->validate([
             'username' => 'required|string|max:255|unique:users,username,' . $user->id,
-            'email'    => 'required|email|max:255|unique:users,email,' . $user->id,
-            'phone'    => 'nullable|string|max:20',
+            'email'    => ['required', new \App\Rules\ValidEmail(true, $user->id)],
+            'phone'    => ['nullable', new \App\Rules\ValidPhone(true, $user->id)],
             'address'  => 'nullable|string|max:255',
             'fullname' => 'nullable|string|max:255',
         ]);

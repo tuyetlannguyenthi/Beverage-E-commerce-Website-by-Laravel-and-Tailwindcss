@@ -9,12 +9,10 @@ class HomeListBrand extends Component
 {
     public function render()
     {
-        $args = [
-            ['status', '=', '1'],    // Lấy các thương hiệu có status = 1 (đang hoạt động)
-        ];
-
-        $brands = Brand::where($args)
-                           ->orderBy('sort_order', 'DESC')  // Sắp xếp theo sort_order giảm dần
+        // Lấy thương hiệu trực tiếp từ database để hiển thị đầy đủ.
+        $brands = Brand::where('status', 1)
+                           ->orderBy('sort_order', 'ASC')
+                           ->orderBy('id', 'ASC')
                            ->get();
 
         return view('components.home-list-brand', compact('brands'));

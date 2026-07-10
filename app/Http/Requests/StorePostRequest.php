@@ -25,11 +25,7 @@ class StorePostRequest extends FormRequest
     {
         return [
             'title' => 'required',
-            'slug' => 'required',
             'type' => 'required',
-            'topic_id' => 'required',
-            'thumbnail' => 'required|image|mimes:jpeg,png,jpg,gif,webp',
-            'sort_order' => 'required',
             'status' => 'required'
         ];
     }
@@ -38,13 +34,7 @@ class StorePostRequest extends FormRequest
     {
         return [
             'title.required' => 'Tiêu đề bắt buộc nhập',
-            'slug.required' => 'Slug bắt buộc nhập',
             'type.required' => 'Loại bắt buộc chọn',
-            'topic_id.required' => 'Chủ đề bắt buộc chọn',
-            'thumbnail.required' => 'Vui lòng chọn một hình ảnh',
-            'thumbnail.image' => 'Tệp tải lên phải là một hình ảnh',
-            'thumbnail.mimes' => 'Hình ảnh phải thuộc các định dạng: jpeg, png, jpg, gif, webp',
-            'sort_order.required' => 'Thứ tự bắt buộc chọn',
             'status.required' => 'Trạng thái bắt buộc chọn'
         ];
     }

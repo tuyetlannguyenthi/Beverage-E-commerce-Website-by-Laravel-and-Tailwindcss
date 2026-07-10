@@ -36,34 +36,65 @@
                                 </div>
                             </div>
                         </div>
-                        
-                        <!-- Enhanced status badge -->
-                        <div class="flex items-center gap-2 px-4 py-2 rounded-full 
-                            @if($order->status == 1)
-                                bg-yellow-100 text-yellow-700 border border-yellow-200
-                            @elseif($order->status == 2)
-                                bg-blue-100 text-blue-700 border border-blue-200
-                            @elseif($order->status == 3)
-                                bg-green-100 text-green-700 border border-green-200
-                            @else
-                                bg-gray-100 text-gray-700 border border-gray-200
-                            @endif">
-                            @if($order->status == 1)
+                        <div class="flex items-center gap-3">
+                            @if(($order->payment !== 'vnpay' && (int)$order->status === 0) || ($order->payment === 'vnpay' && (int)$order->status === 1))
+                                <a href="{{ route('site.orders.edit', $order->id) }}" 
+                                   class="inline-flex items-center bg-purple-600 hover:bg-purple-700 text-white font-semibold px-4 py-2 rounded-xl shadow-md transition duration-150 gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                    Chỉnh sửa đơn hàng
+                                </a>
+                            @endif
+
+                            <!-- Enhanced status badge -->
+                            <div class="flex items-center gap-2 px-4 py-2 rounded-full 
+                                @if((int)$order->status === 0)
+                                    bg-gray-100 text-gray-700 border border-gray-200
+                                @elseif((int)$order->status === 1)
+                                    bg-yellow-100 text-yellow-700 border border-yellow-200
+                                @elseif((int)$order->status === 2)
+                                    bg-blue-100 text-blue-700 border border-blue-200
+                                @elseif((int)$order->status === 3)
+                                    bg-green-100 text-green-700 border border-green-200
+                                @elseif((int)$order->status === 4)
+                                    bg-red-100 text-red-700 border border-red-200
+                                @elseif((int)$order->status === 5)
+                                    bg-purple-100 text-purple-700 border border-purple-200
+                                @else
+                                    bg-gray-100 text-gray-700 border border-gray-200
+                                @endif">
+                            @if((int)$order->status === 0)
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
                                 </svg>
-                                <span class="font-semibold text-sm">Đang xác nhận</span>
-                            @elseif($order->status == 2)
+                                <span class="font-semibold text-sm">Chờ xác nhận</span>
+                            @elseif((int)$order->status === 1)
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="font-semibold text-sm">Đã xác nhận</span>
+                            @elseif((int)$order->status === 2)
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                     <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
                                     <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM6.5 6a.5.5 0 000 1h7a.5.5 0 000-1h-7z"/>
                                 </svg>
                                 <span class="font-semibold text-sm">Đang giao</span>
-                            @elseif($order->status == 3)
+                            @elseif((int)$order->status === 3)
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                                 </svg>
                                 <span class="font-semibold text-sm">Đã giao</span>
+                            @elseif((int)$order->status === 4)
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="font-semibold text-sm">Đã hủy</span>
+                            @elseif((int)$order->status === 5)
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="font-semibold text-sm">Hoàn hàng</span>
                             @else
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>

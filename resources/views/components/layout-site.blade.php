@@ -1,29 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? 'Tiêu đề mặc định' }}</title>
-    {{-- CSS từ slot header --}}
+
+    @php
+        $titles = [
+            'site.home' => 'Trang chủ',
+            'site.product' => 'Sản phẩm',
+            'site.cart' => 'Giỏ hàng',
+            'site.checkout' => 'Thanh toán',
+            'site.contact' => 'Liên hệ',
+        ];
+
+        $pageTitle = $titles[Route::currentRouteName()]
+                        ?? 'Website nước giải khát';
+    @endphp
+
+    <title>{{ $pageTitle }}</title>
+
+    <link rel="icon" type="image/png"
+          href="{{ asset('images/logo.png') }}">
+
     {{ $header ?? '' }}
 </head>
+
 <body>
     <header>
         @include('frontend.header')
-
-
     </header>
+
     <main>
         {{ $slot }}
     </main>
-   
-    
-            <footer>
-                @include('frontend.footer')
 
+    <footer>
+        @include('frontend.footer')
     </footer>
-    {{-- JS từ slot footer --}}
+
     {{ $footer ?? '' }}
-   
 </body>
 </html>

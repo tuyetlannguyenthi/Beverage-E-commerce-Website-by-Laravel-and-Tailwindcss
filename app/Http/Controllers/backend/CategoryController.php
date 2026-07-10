@@ -12,14 +12,32 @@ use App\Http\Requests\UpdateCategoryRequest;
 
 class CategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::select('id', 'name', 'image', 'slug', 'status', 'parent_id', 'sort_order')
-            ->withCount('products')
-            ->orderBy('created_at', 'DESC')
-            ->paginate(5);
+        $query = Category::select('id', 'name', 'image', 'slug', 'status', 'parent_id', 'sort_order')
+            ->withCount('products');
 
-        return view('backend.category.index', compact('categories'));
+        // Lọc theo tên
+        $query->when($request->query('query'), function ($q, $name) {
+            return $q->where('name', 'LIKE', "%{$name}%");
+        });
+
+        // Lọc theo trạng thái
+        $query->when($request->query('status'), function ($q, $status) {
+            return $q->where('status', $status);
+        });
+
+        // Lọc theo danh mục cha
+        $query->when($request->filled('parent_id'), function ($q) use ($request) {
+            return $q->where('parent_id', $request->query('parent_id'));
+        });
+
+        $categories = $query->orderBy('created_at', 'DESC')->paginate(10)->withQueryString();
+        
+        // Lấy danh sách danh mục cha để hiển thị trong select lọc
+        $parentCategories = Category::where('parent_id', 0)->where('status', 1)->get();
+
+        return view('backend.category.index', compact('categories', 'parentCategories'));
     }
 
     public function create()

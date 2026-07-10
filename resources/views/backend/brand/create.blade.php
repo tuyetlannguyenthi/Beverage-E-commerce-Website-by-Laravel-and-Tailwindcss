@@ -1,109 +1,164 @@
-<x-layout-admin>
-    <x-slot:title>
-        Thêm mới Thương Hiệu
-    </x-slot>
-    <div>
-        <form action="{{ route('admin.brand.store') }}" method="post" enctype="multipart/form-data">
-            @csrf
-            <div class="flex justify-between items-start mb-3 p-3 gap-5 rounded-md border">
-                <h3 class="text-xl font-bold text-gray-900">Quản Lí Thương Hiệu</h3>
-                <div class="flex gap-3">
-                    <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
-                        Lưu
-                    </button>
-                    <a href="{{ route('admin.brand.index') }}" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-                        Quay lại
-                    </a>
-                </div>
+@extends('backend.layouts.app')
+
+@section('title', 'Thêm Thương Hiệu Mới')
+
+@section('content')
+<div class="main-content">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h1 class="page-title">Thêm Thương Hiệu Mới</h1>
+                <p class="page-subtitle">Tạo thương hiệu mới với đầy đủ thông tin</p>
             </div>
-
-            <div class="grid grid-cols-3 gap-5">
-                <div class="col-span-2 bg-white p-4 rounded-md shadow">
-                    <div class="mb-4">
-                        <label for="name" class="block text-base font-medium text-gray-600">
-                            Tên Thương Hiệu <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="name"
-                            name="name"
-                            value="{{ old('name') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('name'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('name') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="slug" class="block text-base font-medium text-gray-600">
-                            Slug <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" 
-                            id="slug"
-                            name="slug"
-                            value="{{ old('slug') }}"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                        @if ($errors->has('slug'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('slug') }}</div>
-                        @endif
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="sort_order" class="block text-base font-medium text-gray-600">
-                            Sắp Xếp <span class="text-red-500">*</span>
-                        </label>
-                        <select id="sort_order"
-                            name="sort_order"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            @foreach($brands as $brand)
-                                <option value="{{ $brand->id }}">Sau: {{ $brand->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="description" class="block text-base font-medium text-gray-600">
-                            Mô Tả
-                        </label>
-                        <textarea 
-                            id="description"
-                            name="description"
-                            rows="4"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">{{ old('description') }}</textarea>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="image" class="block text-base font-medium text-gray-600">
-                            Hình Ảnh <span class="text-red-500">*</span>
-                        </label>
-                        <input type="file" 
-                            id="image"
-                            name="image"
-                            class="mt-1 block w-full text-base text-gray-500
-                            file:mr-4 file:py-2 file:px-4
-                            file:rounded-md file:border-0
-                            file:text-sm file:font-semibold
-                            file:bg-indigo-50 file:text-indigo-700
-                            hover:file:bg-indigo-100">
-                        @if ($errors->has('image'))
-                            <div class="text-red-500 text-sm mt-1">{{ $errors->first('image') }}</div>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="bg-white p-4 rounded-md shadow space-y-4">
-                    <div>
-                        <label for="status" class="block text-base font-medium text-gray-600">
-                            Trạng Thái
-                        </label>
-                        <select id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-base">
-                            <option value="2">Chưa Xuất Bản</option>
-                            <option value="1">Xuất Bản</option>
-                        </select>
-                    </div>
-                </div>
+            <div class="col-auto">
+                <a href="{{ route('admin.brand.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Quay lại
+                </a>
             </div>
-        </form>
+        </div>
     </div>
-</x-layout-admin>
+
+    <!-- Brand Form -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="bi bi-plus-circle me-2"></i>
+                Thông tin thương hiệu
+            </h5>
+        </div>
+        <div class="card-body">
+            <form action="{{ route('admin.brand.store') }}" method="POST" enctype="multipart/form-data" id="brandForm">
+                @csrf
+                
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Tên thương hiệu <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" required value="{{ old('name') }}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Trạng thái</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="1" {{ old('status', 1) == 1 ? 'selected' : '' }}>Kích hoạt</option>
+                                <option value="0" {{ old('status') === '0' ? 'selected' : '' }}>Khóa</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="description" class="form-label">Mô tả</label>
+                    <textarea class="form-control" id="description" name="description" rows="3" placeholder="Mô tả thương hiệu">{{ old('description') }}</textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="slug" class="form-label">Đường dẫn (Slug)</label>
+                            <input type="text" class="form-control" id="slug" name="slug" placeholder="hand-made-drink" value="{{ old('slug') }}">
+                            <small class="form-text text-muted">Tự động tạo từ tên nếu để trống.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="sort_order" class="form-label">Thứ tự</label>
+                            <input type="number" class="form-control" id="sort_order" name="sort_order" min="0" placeholder="Để trống để tự động" value="{{ old('sort_order') }}">
+                            <small class="form-text text-muted">Số nhỏ hơn sẽ hiển thị trước.</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="logo" class="form-label">Hình ảnh (Logo)</label>
+                    <input type="file" class="form-control" id="logo" name="logo" accept="image/*">
+                    <small class="form-text text-muted">Logo/banner thương hiệu</small>
+                    <div class="logo-preview mt-3 text-center" id="logoPreview" style="display: none;">
+                        <img src="" alt="Logo Preview" class="img-thumbnail" style="max-width: 200px;">
+                    </div>
+                </div>
+
+                <div class="text-end border-top pt-3">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-save me-2"></i>Lưu thương hiệu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const nameInput = document.getElementById('name');
+        const slugInput = document.getElementById('slug');
+        const logoInput = document.getElementById('logo');
+        const logoPreview = document.getElementById('logoPreview');
+        const logoPreviewImg = logoPreview.querySelector('img');
+
+        // Hàm xóa dấu tiếng Việt
+        function removeVietnameseTones(str) {
+            str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g,"a"); 
+            str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g,"e"); 
+            str = str.replace(/ì|í|ị|ỉ|ĩ/g,"i"); 
+            str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g,"o"); 
+            str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g,"u"); 
+            str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g,"y"); 
+            str = str.replace(/đ/g,"d");
+            str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
+            str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
+            str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
+            str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
+            str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
+            str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g, "Y");
+            str = str.replace(/Đ/g, "D");
+            // Some system encode vietnamese combining accent as individual utf-8 characters
+            str = str.replace(/\u0300|\u0301|\u0303|\u0309|\u0323/g, ""); // ̀ ́ ̃ ̉ ̣
+            str = str.replace(/\u02C6|\u0306|\u031B/g, ""); // ˆ ̆ ̛  Â, Ê, Ă, Ơ, Ư
+            // Remove extra spaces
+            str = str.replace(/ + /g," ");
+            str = str.trim();
+            // Remove punctuations
+            str = str.replace(/!|@|%|\^|\*|\(|\)|\+|\=|\<|\>|\?|\/|,|\.|\:|\;|\'|\"|\&|\#|\[|\]|~|\$|_|`|-|{|}|\||\\/g," ");
+            return str;
+        }
+
+        // Auto generate slug
+        nameInput.addEventListener('input', function() {
+            if (slugInput.value.trim() === '' || slugInput.dataset.autoGenerate === 'true') {
+                slugInput.dataset.autoGenerate = 'true';
+                let slug = removeVietnameseTones(this.value);
+                slug = slug.toLowerCase()
+                    .replace(/\s+/g, '-')
+                    .replace(/[^\w\-]+/g, '')
+                    .replace(/\-\-+/g, '-')
+                    .replace(/^-+/, '')
+                    .replace(/-+$/, '');
+                slugInput.value = slug;
+            }
+        });
+
+        slugInput.addEventListener('input', function() {
+            this.dataset.autoGenerate = 'false';
+        });
+
+        // Image preview
+        logoInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    logoPreviewImg.src = e.target.result;
+                    logoPreview.style.display = 'block';
+                }
+                reader.readAsDataURL(this.files[0]);
+            } else {
+                logoPreview.style.display = 'none';
+            }
+        });
+    });
+</script>
+@endpush

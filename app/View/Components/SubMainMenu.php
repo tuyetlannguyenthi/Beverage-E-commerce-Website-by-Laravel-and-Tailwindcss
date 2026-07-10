@@ -18,12 +18,24 @@ class SubMainMenu extends Component
     public function render(): View|Closure|string
     {
         $menu = $this->menu_item;
-        $args = [
-            ['status', '=', 1],
-            ['position', '=', 'mainmenu'],
-            ['parent_id', '=', $menu->id]
-        ];
-        $menus = Menu::where($args)->orderBy('sort_order', 'DESC')->get();
+        
+        if (mb_strtolower($menu->name, 'UTF-8') === 'thương hiệu') {
+            $brands = \App\Models\Brand::where('status', 1)->orderBy('name', 'ASC')->get();
+            $menus = $brands->map(function ($brand) {
+                return (object) [
+                    'name' => $brand->name,
+                    'link' => '/thuong-hieu/' . $brand->slug
+                ];
+            });
+        } else {
+            $args = [
+                ['status', '=', 1],
+                ['position', '=', 'mainmenu'],
+                ['parent_id', '=', $menu->id]
+            ];
+            $menus = Menu::where($args)->orderBy('sort_order', 'DESC')->get();
+        }
+        
         return view('components.sub-main-menu', compact('menus', 'menu'));
     }
 }

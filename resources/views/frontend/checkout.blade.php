@@ -14,16 +14,12 @@
         } else {
             $items = $cart ?? [];
         }
-        $subtotal = 0;
-        foreach ($items as $it) {
-            $price = is_array($it) ? ($it['price'] ?? 0) : 0;
-            $qty   = is_array($it) ? ($it['qty'] ?? 1)   : 1;
-            $subtotal += $price * $qty;
-        }
-        $shipping = $subtotal > 0 ? 30000 : 0;
-        $total = $subtotal + $shipping;
-        // Fallback user from session if controller didn't pass $userData
+
+        $subtotal = $subtotal ?? 0;
+        $shipping = $shipping ?? 0;
+        $total = $total ?? ($subtotal + $shipping);
         $u = $userData ?? session('user_site');
+        $voucher = $voucherInfo ?? null;
     @endphp
 
     <section class="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-10">
@@ -49,7 +45,7 @@
                             </h2>
                         </div>
                         <div class="p-6">
-                            <form action="{{ route('site.checkout') }}" method="POST" class="space-y-4">
+                            <form id="checkoutForm" action="{{ route('site.checkout') }}" method="POST" class="space-y-4">
                                 @csrf
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -98,6 +94,30 @@
                                         <span>Thanh toán khi giao hàng</span>
                                     </label>
                                     
+                                    <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                                        <input type="radio" name="payment_method" value="bank_transfer" />
+                                        <div class="flex items-center gap-3 flex-1">
+                                            <div class="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center">
+                                                <i class="fa-solid fa-building-columns text-slate-600 text-sm"></i>
+                                            </div>
+                                            <div>
+                                                <span class="font-semibold text-slate-900">Chuyển khoản ngân hàng</span>
+                                                <p class="text-[10px] text-slate-500">Chuyển trực tiếp tới STK của chúng tôi</p>
+                                            </div>
+                                        </div>
+                                    </label>
+
+                                    <div id="bank_details" class="hidden p-4 rounded-xl bg-slate-50 border border-blue-100 space-y-2 text-sm animate-fade-in">
+                                        <p class="font-bold text-slate-800"><i class="fa-solid fa-info-circle mr-2"></i>Thông tin chuyển khoản:</p>
+                                        <div class="grid grid-cols-2 gap-2 text-slate-600">
+                                            <span>Ngân hàng:</span> <span class="font-semibold text-slate-900">Vietcombank</span>
+                                            <span>Số tài khoản:</span> <span class="font-semibold text-slate-900">1234567890</span>
+                                            <span>Chủ tài khoản:</span> <span class="font-semibold text-slate-900">NGUYEN THI TUYET LAN</span>
+                                            <span>Nội dung:</span> <span class="font-semibold text-blue-600">LANSHOP {{ time() }}</span>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400 mt-2 italic">* Đơn hàng sẽ được xử lý sau khi nhận được chuyển khoản.</p>
+                                    </div>
+
                                     <label class="vnpay-option flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-all duration-200 hover:border-blue-300 hover:shadow-md">
                                         <input type="radio" name="payment_method" value="vnpay" class="text-blue-600" />
                                         <div class="flex items-center gap-3 flex-1">
@@ -106,10 +126,20 @@
                                             </div>
                                             <div class="flex-1">
                                                 <span class="text-blue-600 font-semibold">Thanh toán VNPay</span>
-                                                <p class="text-xs text-slate-500 mt-1">Thanh toán an toàn qua cổng VNPay</p>
+                                                <p class="text-xs text-slate-500 mt-1">Hỗ trợ thẻ ATM, QR Code, Visa...</p>
                                             </div>
-                                            <div class="w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center">
-                                                <div class="w-3 h-3 rounded-full bg-blue-600 hidden radio-checked:block"></div>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                                        <input type="radio" name="payment_method" value="momo" />
+                                        <div class="flex items-center gap-3 flex-1">
+                                            <div class="w-8 h-8 bg-[#ae2070] rounded-lg flex items-center justify-center shadow-sm">
+                                                <img src="https://developers.momo.vn/v3/vi/assets/images/logo-custom-c9aa1f5890ad6ca66bc6286b0ffc922a.png" class="w-5 h-5 object-contain" />
+                                            </div>
+                                            <div class="flex-1">
+                                                <span class="text-[#ae2070] font-semibold">Ví MoMo</span>
+                                                <p class="text-xs text-slate-500 mt-1">Thanh toán nhanh qua ứng dụng MoMo</p>
                                             </div>
                                         </div>
                                     </label>
@@ -133,6 +163,65 @@
                             </h2>
                         </div>
                         <div class="p-6 space-y-4">
+                            <div class="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-slate-800">
+                                <h3 class="font-semibold text-slate-900 mb-3">Mã giảm giá & ví voucher</h3>
+
+                                @if($voucher)
+                                    <div class="rounded-xl bg-white p-4 border border-green-200 mb-3">
+                                        <p class="text-sm text-green-700 font-semibold">Đã áp dụng: <span class="text-blue-700">{{ $voucher->code }}</span></p>
+                                        <p class="text-sm text-slate-600">{{ $voucher->description }}</p>
+                                        @if($voucher->type === 'free_shipping')
+                                            <p class="text-sm text-slate-600 mt-1">Bạn sẽ được miễn phí vận chuyển.</p>
+                                        @endif
+                                        @if($voucher->type === 'gift' && $voucher->giftProduct)
+                                            <p class="text-sm text-slate-600 mt-1">Quà tặng: {{ $voucher->giftProduct->name }}</p>
+                                        @endif
+                                        <form action="{{ route('site.voucher.remove') }}" method="POST" class="mt-3">
+                                            @csrf
+                                            <input type="hidden" name="code" value="{{ $voucher->code }}" />
+                                            <button type="submit" class="text-sm text-red-600 hover:underline">Bỏ áp dụng mã này</button>
+                                        </form>
+                                    </div>
+                                @endif
+
+                                <form action="{{ route('site.voucher.apply') }}" method="POST" class="space-y-3">
+                                    @csrf
+                                    <div>
+                                        <label for="voucher_code" class="text-sm font-medium text-slate-700">Nhập mã voucher</label>
+                                        <div class="mt-2 flex gap-2">
+                                            <input id="voucher_code" name="code" placeholder="VD: NUOCKHANG2026" value=""
+                                                   class="w-full rounded-lg border border-slate-200 px-4 py-2 focus:border-blue-500 focus:ring-blue-500" />
+                                            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-white">Áp dụng</button>
+                                        </div>
+                                        <p id="voucher-hint" class="mt-2 text-sm text-slate-500">Voucher sẽ tự kiểm tra điều kiện: đơn tối thiểu, hạn dùng, danh mục, VIP, khách mới/khách cũ.</p>
+                                    </div>
+                                </form>
+
+                                @if(isset($walletVouchers) && $walletVouchers->count() > 0)
+                                    <div class="mt-4 rounded-xl bg-white p-4 border border-slate-200">
+                                        <h4 class="font-semibold text-slate-900 mb-3">Ví Voucher của bạn</h4>
+                                        <div class="space-y-3">
+                                            @foreach($walletVouchers as $entry)
+                                                @php $v = $entry->voucher; @endphp
+                                                <div class="rounded-xl border border-slate-200 p-3">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <div>
+                                                            <p class="font-semibold">{{ $v->code }}</p>
+                                                            <p class="text-slate-600 text-sm">{{ $v->description ?? 'Voucher có điều kiện' }}</p>
+                                                        </div>
+                                                        <form action="{{ route('site.voucher.apply') }}" method="POST">
+                                                            @csrf
+                                                            <input type="hidden" name="code" value="{{ $v->code }}" />
+                                                            <button type="submit" class="rounded-lg bg-slate-900 px-3 py-2 text-white text-sm">Áp dụng</button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+
                             <div class="space-y-4">
                                 @if(isset($product))
                                     <div class="flex items-center gap-4 p-4 rounded-xl bg-slate-50">
@@ -184,6 +273,23 @@
                                     <span>Phí vận chuyển:</span>
                                     <span>{{ number_format($shipping) }} đ</span>
                                 </div>
+                                @if($voucher)
+                                    @php
+                                        $computed = $voucher->computeDiscount($subtotal, $shipping);
+                                    @endphp
+                                    @if($computed['discount_amount'] > 0)
+                                        <div class="flex justify-between text-teal-700">
+                                            <span>Giảm giá voucher:</span>
+                                            <span>-{{ number_format($computed['discount_amount']) }} đ</span>
+                                        </div>
+                                    @endif
+                                    @if($computed['shipping_discount'] > 0)
+                                        <div class="flex justify-between text-teal-700">
+                                            <span>Giảm phí vận chuyển:</span>
+                                            <span>-{{ number_format($computed['shipping_discount']) }} đ</span>
+                                        </div>
+                                    @endif
+                                @endif
                                 <div class="border-t pt-3 flex justify-between text-lg font-bold text-slate-900">
                                     <span>Tổng cộng:</span>
                                     <span class="text-blue-600">{{ number_format($total) }} đ</span>
@@ -217,35 +323,84 @@
     </style>
 
     <script>
+        // Toggle bank details display
+        document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const bankDetails = document.getElementById('bank_details');
+                if (bankDetails) {
+                    if (this.value === 'bank_transfer') {
+                        bankDetails.classList.remove('hidden');
+                    } else {
+                        bankDetails.classList.add('hidden');
+                    }
+                }
+            });
+        });
+
         // Form submission with SweetAlert
-        document.querySelector('form').addEventListener('submit', function(e) {
+        document.getElementById('checkoutForm').addEventListener('submit', function(e) {
             e.preventDefault();
             
             const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
             
             if (paymentMethod === 'vnpay') {
-                // Handle VNPay payment
                 handleVNPayPayment();
+            } else if (paymentMethod === 'momo') {
+                handleMomoPayment();
             } else {
-                // Handle COD payment
-                handleCODPayment();
+                // COD or Bank Transfer
+                handleStandardPayment();
             }
         });
+
+        // Handle Standard Payment (COD / Bank Transfer)
+        function handleStandardPayment() {
+            Swal.fire({
+                title: 'Đang xử lý đơn hàng...',
+                text: 'Vui lòng chờ trong giây lát',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                willOpen: () => { Swal.showLoading(); }
+            });
+            document.getElementById('checkoutForm').submit();
+        }
+
+        // Placeholder for Momo
+        function handleMomoPayment() {
+            Swal.fire({
+                icon: 'info',
+                title: 'Thanh toán Momo',
+                text: 'Hệ thống đang kết nối với ví Momo. Vui lòng thử lại sau hoặc chọn phương thức khác.',
+                confirmButtonText: 'Đóng'
+            });
+        }
 
         // Handle VNPay payment
         async function handleVNPayPayment() {
             // Get form data
-            const form = document.querySelector('form');
+            const form = document.getElementById('checkoutForm');
             const formData = new FormData(form);
 
             // Save delivery info to session first
-            await fetch('{{ route('site.vnpay.prefill') }}', {
+            const prefillRes = await fetch('{{ route('site.vnpay.prefill') }}', {
                 method: 'POST',
                 headers: {
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
                 body: formData
             });
+
+            if (!prefillRes.ok) {
+                const resData = await prefillRes.json();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Thông tin không hợp lệ!',
+                    text: resData.error || 'Vui lòng kiểm tra lại thông tin giao hàng.',
+                    confirmButtonText: 'Đóng'
+                });
+                return;
+            }
             
             // Get cart items for order info - handle safely
             const cartItems = @json($cart ?? []);
@@ -277,21 +432,21 @@
                 willOpen: () => { Swal.showLoading(); }
             });
 
-            fetch('http://localhost:3000/api/create-qr', {
+            fetch('{{ route('site.vnpay.create') }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
                 body: JSON.stringify({
                     amount: {{ $total }},
                     txnRef: txnRef,
                     orderInfo: orderInfo,
                     email: email,
-                    cartId: '{{ session("cart_id") ?? "temp" }}',
-                    returnUrl: '{{ route('site.vnpay.return') }}'
+                    cartId: '{{ session("cart_id") ?? "temp" }}'
                 })
             })
-            .then(response => response.text())
+            .then(response => response.json())
             .then(paymentUrl => {
                 window.location.href = paymentUrl;
             })
@@ -307,22 +462,7 @@
             });
         }
 
-        // Handle COD payment
-        function handleCODPayment() {
-            // Show loading
-            Swal.fire({
-                title: 'Đang xử lý đơn hàng...',
-                text: 'Vui lòng chờ trong giây lát',
-                allowOutsideClick: false,
-                showConfirmButton: false,
-                willOpen: () => {
-                    Swal.showLoading();
-                }
-            });
 
-            // Submit form
-            document.querySelector('form').submit();
-        }
 
         // Show success message if redirected from successful checkout
         @if(session('success'))
@@ -355,5 +495,107 @@
                 confirmButtonColor: '#dc2626'
             });
         @endif
+
+        // Real-time voucher validation
+        let voucherCheckTimeout;
+        const voucherInput = document.getElementById('voucher_code');
+        const voucherHint = document.getElementById('voucher-hint');
+
+        if (voucherInput) {
+            voucherInput.addEventListener('input', function() {
+                clearTimeout(voucherCheckTimeout);
+                const code = this.value.trim();
+
+                if (code.length < 3) {
+                    voucherHint.textContent = 'Voucher sẽ tự kiểm tra điều kiện: đơn tối thiểu, hạn dùng, danh mục, VIP, khách mới/khách cũ.';
+                    voucherHint.className = 'mt-2 text-sm text-slate-500';
+                    return;
+                }
+
+                voucherCheckTimeout = setTimeout(() => {
+                    checkVoucherRealtime(code);
+                }, 500);
+            });
+        }
+
+        async function checkVoucherRealtime(code) {
+            try {
+                voucherHint.textContent = 'Đang kiểm tra voucher...';
+                voucherHint.className = 'mt-2 text-sm text-blue-600';
+
+                const response = await fetch('{{ route("site.voucher.check") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ code: code })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    voucherHint.innerHTML = `
+                        <span class="text-green-600 font-medium">✓ Voucher hợp lệ!</span><br>
+                        <span class="text-sm">
+                            ${data.voucher.free_shipping ? 'Miễn phí vận chuyển' :
+                              `Giảm ${data.voucher.type === 'percent' ? data.voucher.value + '%' : number_format(data.voucher.discount) + 'đ'}`}
+                        </span>
+                    `;
+                    voucherHint.className = 'mt-2 text-sm';
+
+                    // Auto-apply the voucher after successful check
+                    setTimeout(() => {
+                        applyVoucherRealtime(code);
+                    }, 1000);
+                } else {
+                    voucherHint.innerHTML = `<span class="text-red-600">✗ ${data.message}</span>`;
+                    voucherHint.className = 'mt-2 text-sm';
+                }
+            } catch (error) {
+                console.error('Voucher check error:', error);
+                voucherHint.innerHTML = '<span class="text-red-600">✗ Lỗi kiểm tra voucher</span>';
+                voucherHint.className = 'mt-2 text-sm';
+            }
+        }
+
+        async function applyVoucherRealtime(code) {
+            try {
+                const response = await fetch('{{ route("site.voucher.apply") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ code: code })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Show success message
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Áp dụng voucher thành công!',
+                        text: 'Đơn hàng của bạn đã được giảm giá.',
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        // Reload page to update totals
+                        window.location.reload();
+                    });
+                } else {
+                    voucherHint.innerHTML = `<span class="text-red-600">✗ ${data.message}</span>`;
+                }
+            } catch (error) {
+                console.error('Voucher apply error:', error);
+                voucherHint.innerHTML = '<span class="text-red-600">✗ Lỗi áp dụng voucher</span>';
+            }
+        }
+
+        // Format number helper for JavaScript
+        function number_format(number) {
+            return new Intl.NumberFormat('vi-VN').format(number);
+        }
     </script>
 </x-layout-site>

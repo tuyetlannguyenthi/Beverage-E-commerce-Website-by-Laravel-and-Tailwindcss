@@ -1,7 +1,7 @@
 <div>
     @if (count($menus) > 0)
         <li class="relative group">
-            <a class="text-gray-800 hover:text-gray-600 inline-block px-4 py-3 text-[17px] font-semibold uppercase tracking-wider" 
+            <a class="text-gray-800 hover:text-gray-600 inline-block px-4 py-3 text-[17px] font-semibold uppercase tracking-wider whitespace-nowrap" 
                href="{{ url($menu->link) }}">
                 {{ $menu->name }}
             </a>
@@ -18,7 +18,7 @@
         </li>
     @else
         <li class="relative group">
-            <a class="text-gray-800 hover:text-gray-600 inline-block px-4 py-3 text-[16px] font-semibold uppercase tracking-wider" 
+            <a class="text-gray-800 hover:text-gray-600 inline-block px-4 py-3 text-[16px] font-semibold uppercase tracking-wider whitespace-nowrap" 
                href="{{ url($menu->link) }}">
                 {{ $menu->name }}
             </a>

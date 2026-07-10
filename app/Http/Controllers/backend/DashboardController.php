@@ -22,7 +22,7 @@ class DashboardController extends Controller
         $newOrders = $ordersThisMonth->count();
 
         // Delivered orders for revenue (this month)
-        $deliveredOrderIds = Order::where('status', Order::STATUS_GIAO_THANH_CONG)
+        $deliveredOrderIds = Order::where('status', Order::STATUS_DA_GIAO)
             ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
             ->pluck('id');
 
@@ -64,7 +64,7 @@ class DashboardController extends Controller
         $topProducts = Orderdetail::whereIn('order_id', function ($q) use ($startOfMonth, $endOfMonth) {
                 $q->select('id')->from('order')
                   ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
-                  ->where('status', Order::STATUS_GIAO_THANH_CONG);
+                  ->where('status', Order::STATUS_DA_GIAO);
             })
             ->select(['product_id', 'qty'])
             ->get()
@@ -83,26 +83,33 @@ class DashboardController extends Controller
             return $p;
         })->filter()->values();
 
-        // Build revenue series for the current year (by month) from delivered orders
+        // Build revenue series for the current year (by month)
         $year = now()->year;
-        $byMonth = Orderdetail::join('order', 'order.id', '=', 'orderdetail.order_id')
-            ->whereYear('order.created_at', $year)
-            ->where('order.status', Order::STATUS_GIAO_THANH_CONG)
-            ->selectRaw('MONTH(order.created_at) as m, SUM(CASE WHEN orderdetail.amount IS NOT NULL AND orderdetail.amount > 0 THEN orderdetail.amount ELSE (orderdetail.qty * orderdetail.price - orderdetail.discount) END) as total')
+        $byMonth = Orderdetail::join('order as o', 'o.id', '=', 'orderdetail.order_id')
+            ->whereYear('o.created_at', $year)
+            ->whereIn('o.status', [1, 2, 3]) // Hiển thị tất cả đơn hàng chưa hủy
+            ->selectRaw('MONTH(o.created_at) as m, SUM(COALESCE(orderdetail.amount, (orderdetail.qty * orderdetail.price - COALESCE(orderdetail.discount, 0)))) as total')
             ->groupBy('m')
             ->pluck('total', 'm');
-
+            
         $series = array_fill(1, 12, 0);
         foreach ($byMonth as $m => $total) {
             $series[(int)$m] = (int)$total;
         }
-        // Convert to millions for chart readability
-        $revenueSeries = array_map(function ($v) { return round($v / 1_000_000, 2); }, $series);
+        // Hiển thị giá trị nguyên (VNĐ) thay vì triệu để dễ nhìn với số lượng ít
+        $revenueSeries = array_values($series);
+
+        // Defective Stats
+        $totalDefective = Product::sum('qty_defective');
+        $totalStock = Product::sum('qty');
+        $defectRate = ($totalStock + $totalDefective) > 0 ? ($totalDefective / ($totalStock + $totalDefective)) * 100 : 0;
 
         $stats = [
             'total_products'  => $totalProducts,
             'new_orders'      => $newOrders,
             'monthly_revenue' => $monthlyRevenue,
+            'total_defective' => $totalDefective,
+            'defect_rate'     => round($defectRate, 2),
         ];
 
         return view('backend.dashboard.index', compact('stats', 'recentOrders', 'topProducts', 'revenueSeries'));

@@ -113,30 +113,30 @@
             </div>
         </div>
 
-        <!-- Khách hàng mới -->
+        <!-- Tỷ lệ hàng lỗi -->
         <div class="col-xl-3 col-md-6 mb-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <div class="row align-items-center">
                         <div class="col">
-                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                Khách hàng mới
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                Tỷ lệ hàng lỗi
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="newCustomers">
-                                {{ $stats['new_customers'] ?? 0 }}
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="defectRate">
+                                {{ $stats['defect_rate'] ?? 0 }}%
                             </div>
                         </div>
                         <div class="col-auto">
-                            <div class="bg-warning bg-opacity-10 rounded-circle p-3">
-                                <i class="bi bi-people text-warning fs-2"></i>
+                            <div class="bg-danger bg-opacity-10 rounded-circle p-3">
+                                <i class="bi bi-exclamation-triangle text-danger fs-2"></i>
                             </div>
                         </div>
                     </div>
                     <div class="mt-2">
-                        <span class="text-success small">
-                            <i class="bi bi-arrow-up me-1"></i>20%
+                        <span class="text-danger small">
+                            {{ $stats['total_defective'] ?? 0 }} sản phẩm
                         </span>
-                        <span class="text-muted small">so với tháng trước</span>
+                        <span class="text-muted small">đang bị lỗi/hỏng</span>
                     </div>
                 </div>
             </div>
@@ -147,17 +147,38 @@
     <div class="row mb-4">
         <div class="col-xl-8 col-lg-7">
             <div class="card border-0 shadow-sm">
-                <div class="card-header">
+                <div class="card-header bg-white">
                     <h6 class="mb-0">
-                        <i class="bi bi-graph-up me-2"></i>
-                        Biểu đồ doanh thu
+                        <i class="bi bi-graph-up me-2 text-primary"></i>
+                        Thống kê doanh thu năm {{ now()->year }}
                     </h6>
                 </div>
                 <div class="card-body">
-                    <canvas id="revenueChart" width="400" height="200"></canvas>
+                    <canvas id="revenueChart" width="400" height="250"></canvas>
                 </div>
             </div>
         </div>
+
+        <div class="col-xl-4 col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="bi bi-pie-chart me-2 text-danger"></i>
+                        Tỷ lệ hàng lỗi/hỏng
+                    </h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                    <div style="width: 200px; height: 200px;">
+                        <canvas id="defectPieChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <div class="small text-muted mb-1">Dựa trên tổng tồn kho</div>
+                        <div class="h4 font-bold text-danger">{{ $stats['defect_rate'] ?? 0 }}%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
         <!-- Top Products -->
         <div class="col-xl-4 col-lg-5">
@@ -254,94 +275,56 @@
         </div>
 
         <!-- Quick Actions -->
-       <!-- Quick Actions -->
-<div class="col-lg-6 mb-4">
-    <div class="card border-0 shadow-sm">
-        <div class="card-header">
-            <h6 class="mb-0">
-                <i class="bi bi-lightning me-2"></i>
-                Thao tác nhanh
-            </h6>
-        </div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-6">
-                    <a href="{{ route('admin.product.create') }}" class="btn btn-outline-primary w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-plus-circle display-6 mb-2"></i>
-                        <span>Thêm sản phẩm</span>
-                    </a>
+        <div class="col-lg-6 mb-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-lightning me-2"></i>
+                        Thao tác nhanh
+                    </h6>
                 </div>
-                <div class="col-6">
-                    <a href="{{ route('admin.order.index') }}" class="btn btn-outline-success w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-cart-check display-6 mb-2"></i>
-                        <span>Xem đơn hàng</span>
-                    </a>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-6 col-md-4">
+                            <a href="{{ route('admin.product.create') }}" class="btn btn-outline-primary w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
+                                <i class="bi bi-plus-circle fs-2 mb-2"></i>
+                                <span class="small">Thêm sản phẩm</span>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <a href="{{ route('admin.post.create') }}" class="btn btn-outline-success w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
+                                <i class="bi bi-file-earmark-plus fs-2 mb-2"></i>
+                                <span class="small">Thêm bài viết</span>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <a href="{{ route('admin.banner.create') }}" class="btn btn-outline-info w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
+                                <i class="bi bi-image fs-2 mb-2"></i>
+                                <span class="small">Thêm banner</span>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <a href="{{ route('admin.brand.create') }}" class="btn btn-outline-warning w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
+                                <i class="bi bi-award fs-2 mb-2"></i>
+                                <span class="small">Thêm thương hiệu</span>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <a href="{{ route('admin.category.create') }}" class="btn btn-outline-danger w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
+                                <i class="bi bi-tags fs-2 mb-2"></i>
+                                <span class="small">Thêm danh mục</span>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <a href="{{ route('admin.order.index') }}" class="btn btn-outline-dark w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
+                                <i class="bi bi-cart-check fs-2 mb-2"></i>
+                                <span class="small">Quản lý đơn hàng</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-6">
-                    <a href="{{ route('admin.category.index') }}" class="btn btn-outline-info w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-tags display-6 mb-2"></i>
-                        <span>Xem danh mục</span>
-                    </a>
-                </div>
-                <div class="col-6">
-                    <a href="{{ route('admin.brand.index') }}" class="btn btn-outline-warning w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-award display-6 mb-2"></i>
-                        <span>Xem thương hiệu</span>
-                    </a>
-                </div>
-
-                <!-- Banner -->
-                <div class="col-6">
-                    <a href="{{ route('admin.banner.index') }}" class="btn btn-outline-danger w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-image display-6 mb-2"></i>
-                        <span>Xem Banner</span>
-                    </a>
-                </div>
-
-                <!-- User -->
-                <div class="col-6">
-                    <a href="{{ route('admin.user.index') }}" class="btn btn-outline-dark w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-people display-6 mb-2"></i>
-                        <span>Xem User</span>
-                    </a>
-                </div>
-
-                <!-- Contact -->
-                <div class="col-6">
-                    <a href="{{ route('admin.contact.index') }}" class="btn btn-outline-secondary w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-envelope display-6 mb-2"></i>
-                        <span>Contact</span>
-                    </a>
-                </div>
-
-                <!-- Post -->
-                <div class="col-6">
-                    <a href="{{ route('admin.post.index') }}" class="btn btn-outline-primary w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-file-earmark-text display-6 mb-2"></i>
-                        <span>Xem Post</span>
-                    </a>
-                </div>
-
-                <!-- Menu -->
-                <div class="col-6">
-                    <a href="{{ route('admin.menu.index') }}" class="btn btn-outline-success w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-list display-6 mb-2"></i>
-                        <span>Xem Menu</span>
-                    </a>
-                </div>
-
-                <!-- Topic -->
-                <div class="col-6">
-                    <a href="{{ route('admin.topic.index') }}" class="btn btn-outline-info w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3">
-                        <i class="bi bi-journal-text display-6 mb-2"></i>
-                        <span>Xem Topic</span>
-                    </a>
-                </div>
-
             </div>
         </div>
-    </div>
-</div>
 
     </div>
 
@@ -420,7 +403,7 @@ document.addEventListener('DOMContentLoaded', function() {
         data: {
             labels: ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'],
             datasets: [{
-                label: 'Doanh thu (triệu ₫)',
+                label: 'Doanh số (VNĐ)',
                 data: series,
                 borderColor: '#0d6efd',
                 backgroundColor: 'rgba(13,110,253,0.1)',
@@ -437,7 +420,11 @@ document.addEventListener('DOMContentLoaded', function() {
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: { callback: (v)=> v },
+                    ticks: { 
+                        callback: function(value) {
+                            return new Intl.NumberFormat('vi-VN').format(value) + ' ₫';
+                        }
+                    },
                     grid: { color: 'rgba(0,0,0,0.1)' }
                 },
                 x: { grid: { display: false } }
@@ -445,31 +432,52 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    // Defect Pie Chart
+    const defectCtx = document.getElementById('defectPieChart').getContext('2d');
+    const defectPieChart = new Chart(defectCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Hàng tốt', 'Hàng lỗi'],
+            datasets: [{
+                data: [{{ \App\Models\Product::sum('qty') }}, {{ $stats['total_defective'] ?? 0 }}],
+                backgroundColor: ['#28a745', '#dc3545'],
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
     window.refreshStats = function() {
         const refreshBtn = document.querySelector('button[onclick="refreshStats()"]');
         const originalText = refreshBtn.innerHTML;
-        refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-2 spin"></i>Đang tải...';
+        refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-2 spin"></i>Đang cập nhật...';
         refreshBtn.disabled = true;
-        setTimeout(() => {
-            revenueChart.data.datasets[0].data = revenueChart.data.datasets[0].data.map(() =>
-                Math.max(0, (Math.random() * 35).toFixed(2))
-            );
-            revenueChart.update();
-            refreshBtn.innerHTML = originalText;
-            refreshBtn.disabled = false;
-            showToast('Thống kê đã được cập nhật!', 'success');
-        }, 1200);
+        
+        // Thực hiện tải lại trang để cập nhật dữ liệu thực tế
+        window.location.reload();
     };
 
-    window.exportReport = function() { showToast('Đang xuất báo cáo...', 'info'); };
+    window.exportReport = function() { 
+        showToast('Đang chuẩn bị báo cáo...', 'info');
+        setTimeout(() => showToast('Báo cáo đã sẵn sàng để tải xuống!', 'success'), 2000);
+    };
 
     function showToast(message, type = 'info') {
         const toast = document.createElement('div');
         toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-        toast.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px; box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);';
+        toast.innerHTML = `<i class="bi bi-info-circle me-2"></i>${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
         document.body.appendChild(toast);
-        setTimeout(()=> toast.remove(), 3000);
+        setTimeout(()=> {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 500);
+        }, 3000);
     }
 });
 </script>

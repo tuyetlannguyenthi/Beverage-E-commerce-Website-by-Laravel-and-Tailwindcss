@@ -1,98 +1,839 @@
-<x-layout-admin>
-    <div class="bg-white rounded-lg shadow-md">
-        <div class="p-4 border-b border-gray-200">
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-800">Chi tiết Người dùng</h2>
-                <div>
-                    <a href="{{ route('admin.user.edit', ['user' => $users->id]) }}" 
-                        class="px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 inline-flex items-center">
-                        <i class="fa-solid fa-edit mr-2"></i>
-                        Chỉnh sửa
-                    </a>
-                    <a href="{{ route('admin.user.delete', ['user' => $users->id]) }}" class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 inline-flex items-center">
-                        <i class="fa-solid fa-trash mr-2"></i>
-                        Thùng rác
-                    </a>
-                    <a href="{{ route('admin.user.index') }}" class="px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 inline-flex items-center">
-                        <i class="fa-sharp fa-solid fa-arrow-rotate-left" style="color: #f5f8f9;"></i>
-                        Về danh sách
-                    </a>
+@extends('backend.layouts.app')
+
+@section('title', 'Hồ Sơ: ' . $user->fullname)
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+@endpush
+
+@section('content')
+
+    @php
+        $statusMap = \App\Models\Order::statusMap();
+        $roleMap = [
+            'admin' => ['label' => 'Quản trị viên', 'color' => '#ef4444', 'bg' => '#fef2f2', 'icon' => 'bi-shield-fill-check'],
+            'vendor' => ['label' => 'Chủ đại lý', 'color' => '#8b5cf6', 'bg' => '#f5f3ff', 'icon' => 'bi-shop-window'],
+            'customer' => ['label' => 'Khách hàng', 'color' => '#0ea5e9', 'bg' => '#f0f9ff', 'icon' => 'bi-person-fill'],
+        ];
+        $role = $roleMap[$user->roles] ?? $roleMap['customer'];
+        $isActive = $user->status == 1;
+        $totalOrders = $user->orders->count();
+        // Tính tổng chi tiêu an toàn: cộng tất cả details đã eager-load
+        $totalSpent = 0;
+        foreach ($user->orders as $_o) {
+            if ($_o->details && $_o->details->count() > 0) {
+                foreach ($_o->details as $_d) {
+                    $totalSpent += (float) ($_d->price ?? 0) * (int) ($_d->qty ?? 0);
+                }
+            }
+        }
+        $memberColors = ['bronze' => ['#92400e', '#fef3c7'], 'silver' => ['#374151', '#f3f4f6'], 'gold' => ['#92400e', '#fef08a'], 'diamond' => ['#1d4ed8', '#eff6ff']];
+        $mc = $memberColors[$user->membership_level ?? 'bronze'] ?? $memberColors['bronze'];
+    @endphp
+
+    <style>
+        /* ─── User-Show Specific ─── */
+        .up-sidebar-card {
+            background: linear-gradient(155deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 20px;
+            color: #fff;
+            position: sticky;
+            top: 88px;
+            overflow: hidden;
+        }
+
+        .up-sidebar-card::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(99, 102, 241, .35) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .up-avatar-wrap {
+            position: relative;
+            display: inline-block;
+        }
+
+        .up-avatar-wrap img {
+            width: 110px;
+            height: 110px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, .2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, .4);
+        }
+
+        .up-avatar-online {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 3px solid #1e293b;
+        }
+
+        .up-stat-box {
+            background: rgba(255, 255, 255, .08);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 12px;
+            padding: 12px 16px;
+            text-align: center;
+            flex: 1;
+        }
+
+        .up-stat-box .val {
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        .up-stat-box .lbl {
+            font-size: .72rem;
+            color: rgba(255, 255, 255, .6);
+            margin-top: 2px;
+        }
+
+        .up-info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
+            font-size: .88rem;
+        }
+
+        .up-info-row:last-child {
+            border-bottom: none;
+        }
+
+        .up-info-row .ico {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, .1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .up-info-row .lbl {
+            color: rgba(255, 255, 255, .5);
+            font-size: .75rem;
+        }
+
+        .up-info-row .val {
+            color: #fff;
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .section-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, .07);
+            overflow: hidden;
+            margin-bottom: 22px;
+            border: none !important;
+        }
+
+        .section-card:hover {
+            transform: none;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, .11);
+        }
+
+        .section-hdr {
+            padding: 16px 22px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+        }
+
+        .section-hdr h6 {
+            margin: 0;
+            font-weight: 800;
+            color: #1e293b;
+            font-size: .92rem;
+            letter-spacing: .3px;
+        }
+
+        .section-hdr .ico-wrap {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .9rem;
+        }
+
+        /* Address cards */
+        .addr-card {
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+            transition: border-color .2s;
+            background: #f8fafc;
+        }
+
+        .addr-card:hover {
+            border-color: #6366f1;
+        }
+
+        .addr-card .default-badge {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            font-size: .68rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 20px;
+        }
+
+        /* Order table */
+        .order-table thead th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: .78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            border: none;
+            padding: 12px 16px;
+        }
+
+        .order-table tbody td {
+            padding: 13px 16px;
+            border: none;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            font-size: .9rem;
+            background: #fff !important;
+        }
+
+        .order-table tbody tr:hover td {
+            background: #f8fafc !important;
+        }
+
+        /* Status badges */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: .75rem;
+            font-weight: 700;
+        }
+
+        /* Action buttons in sidebar */
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: .88rem;
+            transition: all .2s;
+            text-decoration: none;
+        }
+
+        .action-btn:hover {
+            filter: brightness(1.08);
+            transform: translateX(3px);
+        }
+
+        .action-btn .ico {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Page header tweaks */
+        .up-page-breadcrumb {
+            font-size: .82rem;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+
+        .up-page-breadcrumb a {
+            color: #6366f1;
+            text-decoration: none;
+        }
+
+        .up-page-breadcrumb a:hover {
+            text-decoration: underline;
+        }
+    </style>
+
+    <div class="main-content" style="background: #f1f5f9; padding: 24px;">
+        {{-- ── Breadcrumb & header ── --}}
+        <div class="up-page-breadcrumb">
+            <a href="{{ route('admin.user.index') }}"><i class="bi bi-people me-1"></i>Người dùng</a>
+            <i class="bi bi-chevron-right mx-1" style="font-size:.7rem"></i>
+            <span>{{ $user->fullname }}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="page-title" style="font-size:1.9rem">Hồ Sơ Người Dùng</h1>
+            </div>
+            <a href="{{ route('admin.user.index') }}" class="btn btn-outline-secondary btn-sm px-4">
+                <i class="bi bi-arrow-left me-1"></i>Danh sách
+            </a>
+        </div>
+
+        <div class="row g-4 align-items-start">
+
+            {{-- ════════════════════════════ LEFT SIDEBAR ════════════════════════════ --}}
+            <div class="col-lg-4 col-xl-3">
+
+                {{-- Profile card --}}
+                <div class="up-sidebar-card p-4 mb-4 position-relative">
+                    {{-- Avatar + name --}}
+                    <div class="text-center mb-4">
+                        <div class="up-avatar-wrap mb-3">
+                            <img src="{{ asset('images/user/' . ($user->thumbnail ?: 'default-user.png')) }}"
+                                onerror="this.src='{{ asset('images/user/default-user.png') }}'">
+                            <span class="up-avatar-online {{ $isActive ? 'bg-success' : 'bg-danger' }}"></span>
+                        </div>
+                        <h5 class="fw-bold mb-1" style="font-size:1.1rem">{{ $user->fullname }}</h5>
+                        <div style="color:rgba(255,255,255,.55); font-size:.82rem">@{{ strtok($user->email, '@') }}</div>
+
+                        <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
+                            {{-- Role badge --}}
+                            <span
+                                style="background:{{ $role['bg'] }}; color:{{ $role['color'] }}; border:1.5px solid {{ $role['color'] }}33; padding:4px 14px; border-radius:20px; font-size:.75rem; font-weight:700;">
+                                <i class="bi {{ $role['icon'] }} me-1"></i>{{ $role['label'] }}
+                            </span>
+                            {{-- Status badge --}}
+                            <span class="{{ $isActive ? 'bg-success' : 'bg-danger' }} bg-opacity-20 px-3 py-1 rounded-pill"
+                                style="font-size:.75rem; font-weight:700; color:{{ $isActive ? '#22c55e' : '#ef4444' }}">
+                                <i class="bi {{ $isActive ? 'bi-check-circle' : 'bi-lock' }} me-1"></i>
+                                {{ $isActive ? 'Hoạt động' : 'Đã khóa' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- Quick stats --}}
+                    <div class="d-flex gap-2 mb-4">
+                        <div class="up-stat-box">
+                            <div class="val">{{ $totalOrders }}</div>
+                            <div class="lbl">Đơn hàng</div>
+                        </div>
+                        <div class="up-stat-box">
+                            <div class="val" style="font-size:1rem">{{ number_format($totalSpent / 1000) }}K</div>
+                            <div class="lbl">Đã chi tiêu</div>
+                        </div>
+                        <div class="up-stat-box">
+                            <div class="val">
+                                <span
+                                    style="background:{{ $mc[1] }}; color:{{ $mc[0] }}; font-size:.7rem; padding:2px 8px; border-radius:8px; font-weight:700; white-space:nowrap;">
+                                    {{ strtoupper($user->membership_level ?? 'BRONZE') }}
+                                </span>
+                            </div>
+                            <div class="lbl">Hạng thành viên</div>
+                        </div>
+                    </div>
+
+                    {{-- Info rows --}}
+                    <div class="up-info-row">
+                        <div class="ico"><i class="bi bi-hash" style="color:#818cf8"></i></div>
+                        <div>
+                            <div class="lbl">User ID</div>
+                            <div class="val">#{{ $user->id }}</div>
+                        </div>
+                    </div>
+                    <div class="up-info-row">
+                        <div class="ico"><i class="bi bi-envelope" style="color:#38bdf8"></i></div>
+                        <div style="min-width:0">
+                            <div class="lbl">Email
+                                @if($user->email_verified_at)
+                                    <span style="color:#22c55e; font-size:.65rem"> ✓ Đã xác thực</span>
+                                @else
+                                    <span style="color:#f59e0b; font-size:.65rem"> ⚠ Chưa xác thực</span>
+                                @endif
+                            </div>
+                            <div class="val" style="font-size:.82rem">{{ $user->email }}</div>
+                        </div>
+                    </div>
+                    <div class="up-info-row">
+                        <div class="ico"><i class="bi bi-telephone" style="color:#34d399"></i></div>
+                        <div>
+                            <div class="lbl">Số điện thoại</div>
+                            <div class="val">{{ $user->phone ?: '—' }}</div>
+                        </div>
+                    </div>
+                    <div class="up-info-row">
+                        <div class="ico"><i class="bi bi-person-badge" style="color:#fb923c"></i></div>
+                        <div>
+                            <div class="lbl">Giới tính</div>
+                            <div class="val">{{ $user->gender ?: '—' }}</div>
+                        </div>
+                    </div>
+                    <div class="up-info-row">
+                        <div class="ico"><i class="bi bi-calendar3" style="color:#a78bfa"></i></div>
+                        <div>
+                            <div class="lbl">Ngày đăng ký</div>
+                            <div class="val">{{ $user->created_at->format('d/m/Y') }}</div>
+                        </div>
+                    </div>
+                    <div class="up-info-row">
+                        <div class="ico"><i class="bi bi-clock-history" style="color:#64748b"></i></div>
+                        <div>
+                            <div class="lbl">Cập nhật lần cuối</div>
+                            <div class="val">{{ $user->updated_at->format('d/m/Y H:i') }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ── Admin Actions ── --}}
+                <div class="section-card">
+                    <div class="section-hdr">
+                        <h6><i class="bi bi-lightning-charge-fill text-warning me-2"></i>THAO TÁC ADMIN</h6>
+                    </div>
+                    <div class="p-3 d-flex flex-column gap-2">
+                        {{-- Edit --}}
+                        <a href="{{ route('admin.user.edit', $user->id) }}" class="action-btn text-dark"
+                            style="background:#f0f9ff; border:1.5px solid #bae6fd;">
+                            <span class="ico" style="background:#dbeafe"><i class="bi bi-pencil-fill text-blue-600"
+                                    style="color:#2563eb"></i></span>
+                            Chỉnh sửa thông tin
+                        </a>
+
+                        {{-- Lock / Unlock --}}
+                        <button id="toggleStatusBtn" onclick="toggleStatus()" class="action-btn"
+                            style="background:{{ $isActive ? '#fff7ed' : '#f0fdf4' }}; border:1.5px solid {{ $isActive ? '#fed7aa' : '#bbf7d0' }}; color:{{ $isActive ? '#c2410c' : '#15803d' }}">
+                            <span class="ico" style="background:{{ $isActive ? '#ffedd5' : '#dcfce7' }}">
+                                <i class="bi {{ $isActive ? 'bi-lock-fill' : 'bi-unlock-fill' }}" id="toggleStatusIcon"></i>
+                            </span>
+                            <span id="toggleStatusText">{{ $isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản' }}</span>
+                        </button>
+
+                        {{-- Change password --}}
+                        <button onclick="openPasswordModal()" class="action-btn"
+                            style="background:#fdf4ff; border:1.5px solid #e9d5ff; color:#7c3aed;">
+                            <span class="ico" style="background:#f3e8ff"><i class="bi bi-key-fill"
+                                    style="color:#7c3aed"></i></span>
+                            Đổi mật khẩu
+                        </button>
+
+                        {{-- Delete --}}
+                        <form action="{{ route('admin.user.delete', $user->id) }}" method="GET"
+                            onsubmit="return confirm('Xóa người dùng {{ $user->fullname }} vào thùng rác?')">
+                            <button type="submit" class="action-btn w-100"
+                                style="background:#fff1f2; border:1.5px solid #fecdd3; color:#be123c;">
+                                <span class="ico" style="background:#ffe4e6"><i class="bi bi-trash3-fill"
+                                        style="color:#be123c"></i></span>
+                                Xóa vào thùng rác
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>{{-- end col-left --}}
+
+            {{-- ════════════════════════════ RIGHT CONTENT ════════════════════════════ --}}
+            <div class="col-lg-8 col-xl-9">
+
+                {{-- ── 1. Address Book ── --}}
+                <div class="section-card">
+                    <div class="section-hdr">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ico-wrap" style="background:#eff6ff"><i
+                                    class="bi bi-geo-alt-fill text-primary"></i></span>
+                            <h6>SỔ ĐỊA CHỈ GIAO HÀNG</h6>
+                        </div>
+                        @php
+                            $addrCount = method_exists($user, 'addresses') && $user->addresses ? $user->addresses->count() : ($user->address ? 1 : 0);
+                        @endphp
+                        <span class="badge" style="background:#eff6ff; color:#1d4ed8; font-weight:700">
+                            {{ $addrCount }} địa chỉ
+                        </span>
+                    </div>
+                    <div class="p-3">
+                        @php
+                            /* Fallback: dùng địa chỉ cũ nếu chưa có relation addresses */
+                            $addresses = collect();
+                            if (method_exists($user, 'addresses')) {
+                                try {
+                                    $addresses = $user->addresses ?? collect();
+                                } catch (\Exception $e) {
+                                    $addresses = collect();
+                                }
+                            }
+                            $hasAddressRelation = $addresses->count() > 0;
+                        @endphp
+
+                        @if($hasAddressRelation)
+                            <div class="row g-3">
+                                @foreach($addresses as $addr)
+                                    <div class="col-md-6">
+                                        <div class="addr-card">
+                                            @if($addr->is_default) <span class="default-badge">⭐ Mặc định</span> @endif
+                                            <div class="fw-bold text-dark mb-1">{{ $addr->fullname ?? $user->fullname }}</div>
+                                            <div class="text-muted small mb-1"><i
+                                                    class="bi bi-telephone me-1"></i>{{ $addr->phone }}</div>
+                                            <div class="text-muted small"><i class="bi bi-map me-1"></i>{{ $addr->detail }},
+                                                {{ $addr->ward }}, {{ $addr->district }}, {{ $addr->province }}</div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            {{-- Fallback: single address from user table --}}
+                            @if($user->address)
+                                <div class="addr-card">
+                                    <span class="default-badge">⭐ Mặc định</span>
+                                    <div class="fw-bold text-dark mb-1">{{ $user->fullname }}</div>
+                                    <div class="text-muted small mb-1"><i class="bi bi-telephone me-1"></i>{{ $user->phone }}</div>
+                                    <div class="text-muted small"><i class="bi bi-map me-1"></i>{{ $user->address }}</div>
+                                </div>
+                            @else
+                                <div class="text-center py-4 text-muted">
+                                    <i class="bi bi-geo-alt display-6 d-block mb-2 opacity-25"></i>
+                                    Người dùng chưa lưu địa chỉ giao hàng nào
+                                </div>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+
+                {{-- ── 2. Order History ── --}}
+                <div class="section-card">
+                    <div class="section-hdr">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ico-wrap" style="background:#f0fdf4"><i
+                                    class="bi bi-bag-heart-fill text-success"></i></span>
+                            <h6>LỊCH SỬ ĐƠN HÀNG</h6>
+                        </div>
+                        <span class="badge" style="background:#f0fdf4; color:#15803d; font-weight:700">{{ $totalOrders }}
+                            đơn</span>
+                    </div>
+
+                    @if($user->orders->isEmpty())
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-cart-x display-6 d-block mb-2 opacity-25"></i>
+                            Chưa có đơn hàng nào
+                        </div>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table order-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Mã đơn</th>
+                                        <th>Ngày đặt</th>
+                                        <th>Tổng tiền</th>
+                                        <th>Trạng thái đơn</th>
+                                        <th>Thanh toán</th>
+                                        <th class="text-center">Chi tiết</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($user->orders as $order)
+                                        @php
+                                            $oStatus = (int) $order->status;
+                                            $statusStyleMap = [
+                                                0 => ['bg' => '#fef9c3', 'color' => '#854d0e', 'icon' => 'bi-clock'],
+                                                1 => ['bg' => '#dbeafe', 'color' => '#1e40af', 'icon' => 'bi-check2-circle'],
+                                                2 => ['bg' => '#e0f2fe', 'color' => '#0369a1', 'icon' => 'bi-truck'],
+                                                3 => ['bg' => '#dcfce7', 'color' => '#15803d', 'icon' => 'bi-house-check'],
+                                                4 => ['bg' => '#fee2e2', 'color' => '#b91c1c', 'icon' => 'bi-x-circle'],
+                                                5 => ['bg' => '#f3e8ff', 'color' => '#7c3aed', 'icon' => 'bi-arrow-return-left'],
+                                            ];
+                                            $orderStatusStyle = $statusStyleMap[$oStatus] ?? ['bg' => '#f1f5f9', 'color' => '#475569', 'icon' => 'bi-question'];
+                                            $pMethod = strtolower($order->payment ?? 'cod');
+                                            $isPaid = ($oStatus === 3);
+                                            // Tính tổng đơn an toàn
+                                            $orderItemsTotal = 0;
+                                            if ($order->details) {
+                                                foreach ($order->details as $_d) {
+                                                    $orderItemsTotal += (float) ($_d->price ?? 0) * (int) ($_d->qty ?? 0);
+                                                }
+                                            }
+                                            $orderTotal = $orderItemsTotal + (float) ($order->shipping_fee ?? 0) - (float) ($order->discount_total ?? 0);
+                                        @endphp
+                                        <tr>
+                                            <td>
+                                                <span class="fw-bold" style="color:#1e293b">#{{ $order->id }}</span>
+                                            </td>
+                                            <td>
+                                                <div style="color:#1e293b; font-weight:600">
+                                                    {{ \Carbon\Carbon::parse($order->created_at)->format('d/m/Y') }}</div>
+                                                <div style="color:#94a3b8; font-size:.75rem">
+                                                    {{ \Carbon\Carbon::parse($order->created_at)->format('H:i') }}</div>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold" style="color:#0f172a">{{ number_format($orderTotal) }}đ</span>
+                                            </td>
+                                            <td>
+                                                <span class="status-pill"
+                                                    style="background:{{ $orderStatusStyle['bg'] }}; color:{{ $orderStatusStyle['color'] }}">
+                                                    <i class="bi {{ $orderStatusStyle['icon'] }}"></i>
+                                                    {{ $statusMap[$oStatus] ?? 'Không xác định' }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex flex-column gap-1">
+                                                    <span class="status-pill"
+                                                        style="background:#f8fafc; color:#475569; border:1px solid #e2e8f0">
+                                                        <i class="bi {{ $pMethod == 'vnpay' ? 'bi-credit-card' : 'bi-cash-coin' }}"></i>
+                                                        {{ strtoupper($pMethod) }}
+                                                    </span>
+                                                    @if($isPaid)
+                                                        <span class="status-pill"
+                                                            style="background:#dcfce7; color:#15803d; font-size:.68rem">
+                                                            <i class="bi bi-check-circle-fill"></i> Đã thanh toán
+                                                        </span>
+                                                    @else
+                                                        <span class="status-pill"
+                                                            style="background:#fef3c7; color:#92400e; font-size:.68rem">
+                                                            <i class="bi bi-hourglass-split"></i> Chờ thanh toán
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                            <td class="text-center">
+                                                <a href="{{ route('admin.order.show', $order->id) }}" class="btn btn-sm"
+                                                    style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:8px; font-weight:700; font-size:.78rem; padding:5px 12px">
+                                                    <i class="bi bi-eye me-1"></i>Xem
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @if($user->orders->count() >= 20)
+                            <div class="text-center py-3 border-top" style="background:#f8fafc">
+                                <small class="text-muted">Hiển thị 20 đơn gần nhất —
+                                    <a href="{{ route('admin.order.index') }}?search={{ urlencode($user->email) }}"
+                                        style="color:#6366f1; font-weight:700">Xem tất cả</a>
+                                </small>
+                            </div>
+                        @endif
+                    @endif
+                </div>{{-- end order history --}}
+
+                {{-- ── 3. Activity summary ── --}}
+                <div class="section-card">
+                    <div class="section-hdr">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ico-wrap" style="background:#fdf4ff"><i class="bi bi-bar-chart-line-fill"
+                                    style="color:#9333ea"></i></span>
+                            <h6>TÓM TẮT HOẠT ĐỘNG</h6>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        @php
+                            $completedOrders = $user->orders->where('status', 3)->count();
+                            $cancelledOrders = $user->orders->where('status', 4)->count();
+                            $pendingOrders = $user->orders->whereIn('status', [0, 1, 2])->count();
+                            $completionRate = $totalOrders > 0 ? round($completedOrders / $totalOrders * 100) : 0;
+                        @endphp
+                        <div class="row g-3 text-center">
+                            <div class="col-6 col-md-3">
+                                <div style="background:#f0fdf4; border-radius:12px; padding:16px">
+                                    <div style="font-size:1.6rem; font-weight:800; color:#16a34a">{{ $completedOrders }}
+                                    </div>
+                                    <div style="font-size:.75rem; color:#64748b; margin-top:4px">Đã giao thành công</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div style="background:#fff7ed; border-radius:12px; padding:16px">
+                                    <div style="font-size:1.6rem; font-weight:800; color:#ea580c">{{ $pendingOrders }}</div>
+                                    <div style="font-size:.75rem; color:#64748b; margin-top:4px">Đang xử lý</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div style="background:#fef2f2; border-radius:12px; padding:16px">
+                                    <div style="font-size:1.6rem; font-weight:800; color:#dc2626">{{ $cancelledOrders }}
+                                    </div>
+                                    <div style="font-size:.75rem; color:#64748b; margin-top:4px">Đã hủy</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div style="background:#eff6ff; border-radius:12px; padding:16px">
+                                    <div style="font-size:1.6rem; font-weight:800; color:#2563eb">{{ $completionRate }}%
+                                    </div>
+                                    <div style="font-size:.75rem; color:#64748b; margin-top:4px">Tỉ lệ hoàn thành</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Progress bar --}}
+                        @if($totalOrders > 0)
+                            <div class="mt-4">
+                                <div class="d-flex justify-content-between mb-1"
+                                    style="font-size:.78rem; font-weight:700; color:#64748b">
+                                    <span>Tỉ lệ hoàn thành đơn hàng</span><span>{{ $completionRate }}%</span>
+                                </div>
+                                <div style="height:8px; background:#e2e8f0; border-radius:10px; overflow:hidden">
+                                    <div
+                                        style="height:100%; width:{{ $completionRate }}%; background:linear-gradient(90deg,#22c55e,#16a34a); border-radius:10px; transition:width .8s ease">
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+            </div>{{-- end col-right --}}
+        </div>
+    </div>
+
+    {{-- ══════════════════ MODAL: Đổi mật khẩu ══════════════════ --}}
+    <div class="modal fade" id="passwordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header border-0 py-4" style="background:linear-gradient(135deg,#7c3aed,#6366f1)">
+                    <h5 class="modal-title fw-bold text-white"><i class="bi bi-key-fill me-2"></i>Đổi mật khẩu cho
+                        {{ $user->fullname }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Mật khẩu mới <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="password" id="newPassword" class="form-control rounded-start-3"
+                                placeholder="Tối thiểu 6 ký tự">
+                            <button class="btn btn-outline-secondary rounded-end-3" type="button"
+                                onclick="togglePw('newPassword',this)">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label fw-bold">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="password" id="confirmPassword" class="form-control rounded-start-3"
+                                placeholder="Nhập lại mật khẩu mới">
+                            <button class="btn btn-outline-secondary rounded-end-3" type="button"
+                                onclick="togglePw('confirmPassword',this)">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
+                    <button type="button" class="btn btn-light rounded-3 flex-fill" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn rounded-3 flex-fill text-white fw-bold"
+                        style="background:linear-gradient(135deg,#7c3aed,#6366f1)" onclick="submitChangePassword()">
+                        <i class="bi bi-check-circle me-1"></i>Xác nhận đổi
+                    </button>
                 </div>
             </div>
         </div>
-
-        <div class="p-4">
-            <table class="min-w-full border border-gray-200">
-                <thead>
-                    <tr>
-                        <th class="w-48 px-4 py-2 bg-gray-50 text-left">Thuộc tính</th>
-                        <th class="px-4 py-2 bg-gray-50 text-left">Giá trị</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Id</td>
-                        <td class="px-4 py-2">{{ $users->id }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">FullName</td>
-                        <td class="px-4 py-2">{{ $users->fullname }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Gender</td>
-                        <td class="px-4 py-2">{{ $users->gender }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">UserName</td>
-                        <td class="px-4 py-2">{{ $users->username }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Email</td>
-                        <td class="px-4 py-2">{{ $users->email }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Phone</td>
-                        <td class="px-4 py-2">{{ $users->phone }}</td>
-                    </tr>
-                   
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Address</td>
-                        <td class="px-4 py-2">{{ $users->address }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Image</td>
-                        <td class="px-4 py-2">
-                            <img src="{{ asset('images/user/' . $users->thumbnail) }}" 
-                                alt="{{ $users->name }}"
-                                class="max-w-xs">
-                        </td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Role</td>
-                        <td class="px-4 py-2">{{ $users->roles }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Created By</td>
-                        <td class="px-4 py-2">{{ $users->created_by }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Updated By</td>
-                        <td class="px-4 py-2">{{ $users->updated_by }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Created At</td>
-                        <td class="px-4 py-2">{{ $users->created_at }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Updated At</td>
-                        <td class="px-4 py-2">{{ $users->updated_at }}</td>
-                    </tr>
-                    <tr class="border-t border-gray-200">
-                        <td class="px-4 py-2 bg-gray-50">Status</td>
-                        <td class="px-4 py-2">{{ $users->status }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
     </div>
-</x-layout-admin>
+
+    <script>
+        const CSRF_TOKEN = '{{ csrf_token() }}';
+        const USER_ID = {{ $user->id }};
+        const USER_NAME = @json($user->fullname);
+        const TOGGLE_URL = '{{ route("admin.user.toggleStatus", $user->id) }}';
+        const PW_URL = '{{ route("admin.user.changePassword", $user->id) }}';
+        let isActive = {{ $isActive ? 'true' : 'false' }};
+
+        /* ── Toggle lock / unlock ── */
+        function toggleStatus() {
+            const actionText = isActive ? 'khóa' : 'mở khóa';
+            Swal.fire({
+                title: 'Xác nhận ' + actionText + ' tài khoản?',
+                text: 'Bạn có chắc muốn ' + actionText + ' tài khoản của ' + USER_NAME + '?',
+                icon: isActive ? 'warning' : 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Đồng ý',
+                cancelButtonText: 'Hủy',
+                confirmButtonColor: isActive ? '#dc2626' : '#16a34a',
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+                fetch(TOGGLE_URL, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': CSRF_TOKEN,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    }
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) {
+                            Swal.fire('Thành công!', data.message, 'success')
+                                .then(function () { location.reload(); });
+                        } else {
+                            Swal.fire('Lỗi', data.message || 'Thao tác thất bại', 'error');
+                        }
+                    })
+                    .catch(function () { Swal.fire('Lỗi', 'Đã xảy ra lỗi kết nối', 'error'); });
+            });
+        }
+
+        /* ── Open change-password modal ── */
+        function openPasswordModal() {
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+            var modal = new bootstrap.Modal(document.getElementById('passwordModal'));
+            modal.show();
+        }
+
+        /* ── Toggle password visibility ── */
+        function togglePw(id, btn) {
+            var inp = document.getElementById(id);
+            var isText = inp.type === 'text';
+            inp.type = isText ? 'password' : 'text';
+            btn.innerHTML = '<i class="bi bi-eye' + (isText ? '' : '-slash') + '"></i>';
+        }
+
+        /* ── Submit change password ── */
+        function submitChangePassword() {
+            var pw = document.getElementById('newPassword').value.trim();
+            var cpw = document.getElementById('confirmPassword').value.trim();
+            if (!pw || pw.length < 6) {
+                Swal.fire('Lỗi', 'Mật khẩu phải ít nhất 6 ký tự', 'error');
+                return;
+            }
+            if (pw !== cpw) {
+                Swal.fire('Lỗi', 'Xác nhận mật khẩu không khớp', 'error');
+                return;
+            }
+            fetch(PW_URL, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': CSRF_TOKEN,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ new_password: pw, new_password_confirmation: cpw })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var modalEl = document.getElementById('passwordModal');
+                    var bsModal = bootstrap.Modal.getInstance(modalEl);
+                    if (bsModal) bsModal.hide();
+                    if (data.success) {
+                        Swal.fire('Thành công!', data.message, 'success');
+                    } else {
+                        Swal.fire('Lỗi', data.message || 'Đổi mật khẩu thất bại', 'error');
+                    }
+                })
+                .catch(function () { Swal.fire('Lỗi', 'Đã xảy ra lỗi kết nối', 'error'); });
+        }
+    </script>
+
+@endsection

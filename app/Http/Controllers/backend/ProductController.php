@@ -7,7 +7,9 @@ use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Brand;
+
 use App\Models\ProductImage;
+use App\Models\ProductVariant;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use Illuminate\Support\Facades\Auth;
@@ -23,8 +25,12 @@ class ProductController extends Controller
      */
     public function index()
     {
-        $query = Product::orderBy('created_at', 'DESC')
-            ->select('id', 'name', 'category_id', 'brand_id', 'slug', 'thumbnail', 'status', 'price_buy', 'price_sale')
+        $query = Product::orderBy('products.created_at', 'DESC')
+            ->select(
+                'products.id', 'products.name', 'products.category_id', 'products.brand_id',
+                'products.slug', 'products.thumbnail', 'products.status',
+                'products.price_buy', 'products.price_sale', 'products.qty', 'products.qty_defective'
+            )
             ->with(['category', 'brand']);
 
         // Filters from request
@@ -34,32 +40,54 @@ class ProductController extends Controller
         $status     = request('status');
 
         if (!empty($categoryId)) {
-            $query->where('category_id', $categoryId);
+            $query->where('products.category_id', $categoryId);
         }
 
         if (!empty($brandId)) {
-            $query->where('brand_id', $brandId);
+            $query->where('products.brand_id', $brandId);
         }
 
         if (!empty($status) && in_array((int)$status, [1, 2], true)) {
-            $query->where('status', (int)$status);
+            $query->where('products.status', (int)$status);
         }
 
         if (!empty($search)) {
             $query->where(function($q) use ($search) {
-                $q->where('name', 'LIKE', "%{$search}%")
-                  ->orWhere('slug', 'LIKE', "%{$search}%")
-                  ->orWhere('content', 'LIKE', "%{$search}%");
+                $q->where('products.name', 'LIKE', "%{$search}%")
+                  ->orWhere('products.slug', 'LIKE', "%{$search}%")
+                  ->orWhere('products.content', 'LIKE', "%{$search}%");
             });
         }
 
         $products = $query->paginate(10);
 
+        // Preload voucher counts per category for products on current page
+        $categoryIds = $products->pluck('category_id')->filter()->unique()->values()->toArray();
+        $voucherCountByCategory = [];
+        if (!empty($categoryIds)) {
+            $rows = \App\Models\Voucher::where('status', 'active')
+                ->where(function($q) use ($categoryIds) {
+                    $q->whereIn('target_category_id', $categoryIds)
+                      ->orWhereNull('target_category_id');
+                })
+                ->where(function($q) {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                })
+                ->where('remaining_quantity', '>', 0)
+                ->get(['target_category_id']);
+
+            // Count global (null category) vouchers
+            $globalCount = $rows->whereNull('target_category_id')->count();
+            foreach ($categoryIds as $cid) {
+                $voucherCountByCategory[$cid] = $rows->where('target_category_id', $cid)->count() + $globalCount;
+            }
+        }
+
         // Dropdown data
         $categories = Category::orderBy('name', 'ASC')->select('id','name')->get();
         $brands     = Brand::orderBy('name', 'ASC')->select('id','name')->get();
 
-        return view('backend.product.index', compact('products','categories','brands'));
+        return view('backend.product.index', compact('products','categories','brands','voucherCountByCategory'));
     }
 
     public function create()
@@ -93,37 +121,81 @@ class ProductController extends Controller
         $products->slug = $request->slug ?: str($request->name)->slug();
         $products->description = $request->description;
         $products->content = $request->content;
-        $products->price_buy = $request->price_buy;
-        $products->price_sale = $request->price_sale;
-        $products->qty = $request->qty;
+
+        // Parse price values to remove formatting
+        $priceBuyRaw = $request->price_buy ? preg_replace('/[^\d]/', '', $request->price_buy) : 0;
+        $priceSaleRaw = $request->price_sale ? preg_replace('/[^\d]/', '', $request->price_sale) : null;
+        
+        $variantsData = [];
+        $hasVariants = false;
+        if ($request->filled('variants_json')) {
+            $variantsData = json_decode($request->variants_json, true);
+            if (is_array($variantsData) && count($variantsData) > 0) {
+                $hasVariants = true;
+            }
+        }
+
+        if ($hasVariants) {
+            $qtys = array_column($variantsData, 'qty');
+            $products->qty = array_sum($qtys);
+
+            $priceBuys = array_filter(array_column($variantsData, 'price_buy'), function($val) { return $val !== null; });
+            $products->price_buy = !empty($priceBuys) ? min($priceBuys) : 0;
+
+            $priceSales = array_filter(array_column($variantsData, 'price_sale'), function($val) { return $val !== null && $val > 0; });
+            $products->price_sale = !empty($priceSales) ? min($priceSales) : null;
+        } else {
+            $products->price_buy = (float) $priceBuyRaw;
+            if ($request->filled('has_sale_price') && $request->has_sale_price && $priceSaleRaw !== null) {
+                $products->price_sale = (float) $priceSaleRaw;
+            } else {
+                $products->price_sale = null;
+            }
+            $products->qty = $request->qty;
+        }
+
         $products->category_id = $request->category_id;
         $products->brand_id = $request->brand_id;
         $products->created_by = Auth::id() ?? 1;
         $products->status = $request->status;
-        
+
         // Lưu vào database
-        $products->save();
-
-        // Lưu ảnh bổ sung vào bảng product_images
-        if ($request->hasFile('additional_images')) {
-            foreach ($request->file('additional_images') as $index => $imageFile) {
-                if (!$imageFile->isValid()) {
-                    continue;
+        if ($products->save()) {
+            // Handle variants if provided
+            if ($hasVariants) {
+                foreach ($variantsData as $vData) {
+                    ProductVariant::create([
+                        'product_id' => $products->id,
+                        'name' => trim(($vData['type'] ?? '') . ' ' . ($vData['volume'] ?? '')),
+                        'type' => $vData['type'],
+                        'volume' => $vData['volume'],
+                        'price_buy' => $vData['price_buy'],
+                        'price_sale' => $vData['price_sale'],
+                        'qty' => $vData['qty'] ?? 0,
+                        'status' => 1,
+                        'thumbnail' => $vData['thumbnail'] ?? null,
+                    ]);
                 }
-                $extension = $imageFile->extension();
-                $filename = date('YmdHis') . '_' . $index . "." . $extension;
-                $imageFile->move(public_path('images/product'), $filename);
-
-                ProductImage::create([
-                    'product_id' => $products->id,
-                    'image' => $filename,
-                    'sort_order' => $index,
-                    'status' => 1,
-                ]);
             }
+
+            // Lưu ảnh bổ sung vào bảng product_images
+            if ($request->hasFile('additional_images')) {
+                foreach ($request->file('additional_images') as $index => $imageFile) {
+                    if (!$imageFile->isValid()) continue;
+                    $extension = $imageFile->extension();
+                    $filename = date('YmdHis') . '_' . $index . "." . $extension;
+                    $imageFile->move(public_path('images/product'), $filename);
+                    ProductImage::create([
+                        'product_id' => $products->id,
+                        'image' => $filename,
+                        'sort_order' => $index,
+                        'status' => 1,
+                    ]);
+                }
+            }
+            return redirect()->route('admin.product.index')->with('message', ['type' => 'success', 'msg' => 'Thêm sản phẩm thành công!']);
         }
-        
-        return redirect()->route('admin.product.index')->with('message', ['type' => 'success', 'msg' => 'Thêm sản phẩm thành công!']);
+        return redirect()->back()->with('message', ['type' => 'danger', 'msg' => 'Thêm sản phẩm thất bại!']);
     }
 
     /**
@@ -167,8 +239,8 @@ class ProductController extends Controller
                 'Slug', 
                 'Danh mục',
                 'Thương hiệu',
-                'Giá nhập',
                 'Giá bán',
+                'Giá sale',
                 'Số lượng',
                 'Trạng thái',
                 'Mô tả ngắn',
@@ -215,8 +287,8 @@ class ProductController extends Controller
                 'Slug', 
                 'Danh mục',
                 'Thương hiệu',
-                'Giá nhập',
                 'Giá bán',
+                'Giá sale',
                 'Số lượng',
                 'Trạng thái',
                 'Mô tả ngắn',
@@ -314,9 +386,9 @@ class ProductController extends Controller
             'brand' => 'brand',
             'Thương hiệu' => 'brand',
             'price_buy' => 'price_buy',
-            'Giá nhập' => 'price_buy',
+            'Giá bán' => 'price_buy',
             'price_sale' => 'price_sale',
-            'Giá bán' => 'price_sale',
+            'Giá sale' => 'price_sale',
             'qty' => 'qty',
             'Số lượng' => 'qty',
             'status' => 'status',
@@ -545,11 +617,10 @@ class ProductController extends Controller
     }
     public function show(string $id)
     {
-        $products = Product::where('id', $id)->first();
-        if ($products == null) {
-            return redirect()->back()->with('error', 'Không tồn tại mẫu tin');
-        }
-        return view('backend.product.show', compact('products'));
+        $product = Product::with(['category', 'brand', 'images', 'variants'])
+            ->findOrFail($id);
+
+        return view('backend.product.show', compact('product'));
     }
 
     public function edit(string $id)
@@ -562,8 +633,9 @@ class ProductController extends Controller
             ->select("id", "name")
             ->get();
         $images = \App\Models\ProductImage::where('product_id', $id)->orderBy('sort_order')->get();
+        $variants = \App\Models\ProductVariant::where('product_id', $id)->orderBy('price_sale')->orderBy('price_buy')->get();
 
-        return view('backend.product.edit', compact('product', 'categories', 'brands', 'images'));
+        return view('backend.product.edit', compact('product', 'categories', 'brands', 'images', 'variants'));
     }
     //Xử lý cập nhật sản phâm
 
@@ -588,13 +660,82 @@ class ProductController extends Controller
         //end upload file
         $product->category_id = $request->category_id;
         $product->brand_id = $request->brand_id;
-        $product->price_buy = $request->price_buy;
-        $product->price_sale = $request->price_sale;
-        $product->qty = $request->qty;
+        
+        // Parse price values to remove formatting
+        $priceBuyRaw = $request->price_buy ? preg_replace('/[^\d]/', '', $request->price_buy) : 0;
+        $priceSaleRaw = $request->price_sale ? preg_replace('/[^\d]/', '', $request->price_sale) : null;
+
+        $variantsData = [];
+        $hasVariants = false;
+        if ($request->filled('variants_json')) {
+            $variantsData = json_decode($request->variants_json, true);
+            if (is_array($variantsData) && count($variantsData) > 0) {
+                $hasVariants = true;
+            }
+        }
+
+        if ($hasVariants) {
+            $qtys = array_column($variantsData, 'qty');
+            $product->qty = array_sum($qtys);
+
+            $priceBuys = array_filter(array_column($variantsData, 'price_buy'), function($val) { return $val !== null; });
+            $product->price_buy = !empty($priceBuys) ? min($priceBuys) : 0;
+
+            $priceSales = array_filter(array_column($variantsData, 'price_sale'), function($val) { return $val !== null && $val > 0; });
+            $product->price_sale = !empty($priceSales) ? min($priceSales) : null;
+        } else {
+            $product->price_buy = (float) $priceBuyRaw;
+            if ($request->filled('has_sale_price') && $request->has_sale_price && $priceSaleRaw !== null) {
+                $product->price_sale = (float) $priceSaleRaw;
+            } else {
+                $product->price_sale = null;
+            }
+            $product->qty = $request->qty;
+        }
+        
         $product->updated_by = Auth::id() ?? 1;
         $product->updated_at = date('Y-m-d H:i:s');
         $product->status = $request->status;
         if ($product->save()) {
+            // Sync variants
+            if ($request->has('variants_json')) {
+                $variantsData = json_decode($request->variants_json, true);
+                if (is_array($variantsData)) {
+                    $existingVariantIds = [];
+                    foreach ($variantsData as $vData) {
+                        $variantFields = [
+                            'name' => trim(($vData['type'] ?? '') . ' ' . ($vData['volume'] ?? '')),
+                            'type' => $vData['type'],
+                            'volume' => $vData['volume'],
+                            'price_buy' => $vData['price_buy'],
+                            'price_sale' => $vData['price_sale'],
+                            'qty' => $vData['qty'] ?? 0,
+                            'status' => 1,
+                            'thumbnail' => $vData['thumbnail'] ?? null,
+                        ];
+
+                        if (isset($vData['id'])) {
+                            $variant = ProductVariant::find($vData['id']);
+                            if ($variant) {
+                                $variant->update($variantFields);
+                                $existingVariantIds[] = $variant->id;
+                            }
+                        } else {
+                            $variantFields['product_id'] = $product->id;
+                            $newVariant = ProductVariant::create($variantFields);
+                            $existingVariantIds[] = $newVariant->id;
+                        }
+                    }
+                    // Delete variants that were removed from the UI
+                    ProductVariant::where('product_id', $product->id)
+                        ->whereNotIn('id', $existingVariantIds)
+                        ->delete();
+                }
+            }
+
+            // Sync from DB variants to double-check
+            $product->syncFromVariants();
+
             // Thêm ảnh bổ sung nếu có
             if ($request->hasFile('additional_images')) {
                 foreach ($request->file('additional_images') as $index => $imageFile) {
@@ -611,9 +752,9 @@ class ProductController extends Controller
                 }
             }
 
-            return redirect()->route('admin.product.index')->with('success', 'Product update successfully');
+            return redirect()->route('admin.product.index')->with('message', ['type' => 'success', 'msg' => 'Cập nhật sản phẩm thành công!']);
         }
-        return redirect()->back()->with('error', 'Failed to update product');
+        return redirect()->back()->with('message', ['type' => 'danger', 'msg' => 'Cập nhật sản phẩm thất bại!']);
     }
 
     //xử lý cập nhật
@@ -622,16 +763,30 @@ class ProductController extends Controller
 
     public function destroy(string $id)
     {
-        $products = Product::withTrashed()->where('id', $id)->first();
-        if ($products != null) {
-            //Xóa hình
-            if ($products->image && File::exists(public_path("images/product/" . $products->image))) {
-                File::delete(public_path("images/product/" . $product->image));
-            }
-            $products->forceDelete();
-            return redirect()->route('admin.product.trash')->with('success', 'Xóa thành công');
+        $product = Product::withTrashed()->find($id);
+        if (!$product) {
+            return redirect()->back()->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
         }
-        return redirect()->route('admin.product.trash')->with('error', 'Mẫu tin không tồn tại');
+        
+        // Delete main image
+        if ($product->thumbnail && File::exists(public_path("images/product/" . $product->thumbnail))) {
+            File::delete(public_path("images/product/" . $product->thumbnail));
+        }
+        
+        // Delete additional images
+        $images = ProductImage::where('product_id', $product->id)->get();
+        foreach ($images as $img) {
+            if (File::exists(public_path("images/product/" . $img->image))) {
+                File::delete(public_path("images/product/" . $img->image));
+            }
+            $img->delete();
+        }
+        
+        // Delete variants
+        ProductVariant::where('product_id', $product->id)->delete();
+        
+        $product->forceDelete();
+        return redirect()->route('admin.product.trash')->with('message', ['type' => 'success', 'msg' => 'Xóa vĩnh viễn thành công']);
     }
 
     //Danh sách sản phẩm rác
@@ -686,12 +841,12 @@ class ProductController extends Controller
 
     public function restore(string $id)
     {
-        $products = Product::withTrashed()->where('id', $id);
-        if ($products->first() != null) {
-            $products->restore();
-            return redirect()->route('admin.product.trash')->with('success', 'Khôi phục thành công');
+        $product = Product::onlyTrashed()->find($id);
+        if (!$product) {
+            return redirect()->back()->with('message', ['type' => 'danger', 'msg' => 'Mẫu tin không tồn tại!']);
         }
-        return redirect()->route('admin.product.trash')->with('error', 'Mẫu tin không tồn tại');
+        $product->restore();
+        return redirect()->route('admin.product.trash')->with('message', ['type' => 'success', 'msg' => 'Khôi phục thành công']);
     }
 
 
@@ -741,4 +896,114 @@ class ProductController extends Controller
      * @return \Illuminate\Http\Response
      */
     
+    // Variant management methods
+    public function addVariant(Request $request, $productId)
+    {
+        $request->validate([
+            'type' => 'required|string|max:255',
+            'volume' => 'required|string|max:255',
+            'price_buy' => 'required|numeric|min:1000',
+            'price_sale' => 'nullable|numeric|min:0',
+            'qty' => 'required|integer|min:0',
+            'thumbnail' => 'nullable|string|max:1000',
+        ]);
+
+        $variant = new \App\Models\ProductVariant();
+        $variant->product_id = $productId;
+        $variant->type = $request->type;
+        $variant->volume = $request->volume;
+        $variant->name = $request->type . ' ' . $request->volume; // Display name
+        $variant->price_buy = $request->price_buy;
+        $variant->price_sale = $request->price_sale;
+        $variant->qty = $request->qty;
+        $variant->status = $request->status ?? 1;
+        $variant->thumbnail = $request->thumbnail;
+        $variant->save();
+
+        $product = Product::find($productId);
+        if ($product) {
+            $product->syncFromVariants();
+        }
+
+        return response()->json(['success' => true, 'message' => 'Thêm variant thành công', 'variant' => $variant]);
+    }
+
+    public function updateVariant(Request $request, $variantId)
+    {
+        $request->validate([
+            'type' => 'required|string|max:255',
+            'volume' => 'required|string|max:255',
+            'price_buy' => 'required|numeric|min:1000',
+            'price_sale' => 'nullable|numeric|min:0',
+            'qty' => 'required|integer|min:0',
+            'thumbnail' => 'nullable|string|max:1000',
+        ]);
+
+        $variant = \App\Models\ProductVariant::findOrFail($variantId);
+        $variant->type = $request->type;
+        $variant->volume = $request->volume;
+        $variant->name = $request->type . ' ' . $request->volume; // Display name
+        $variant->price_buy = $request->price_buy;
+        $variant->price_sale = $request->price_sale;
+        $variant->qty = $request->qty;
+        $variant->status = $request->status ?? 1;
+        $variant->thumbnail = $request->thumbnail;
+        $variant->save();
+
+        $product = Product::find($variant->product_id);
+        if ($product) {
+            $product->syncFromVariants();
+        }
+
+        return response()->json(['success' => true, 'message' => 'Cập nhật variant thành công', 'variant' => $variant]);
+    }
+
+    public function deleteVariant($variantId)
+    {
+        $variant = \App\Models\ProductVariant::findOrFail($variantId);
+        $productId = $variant->product_id;
+        $variant->delete();
+
+        $product = Product::find($productId);
+        if ($product) {
+            $product->syncFromVariants();
+        }
+
+        return response()->json(['success' => true, 'message' => 'Xóa variant thành công']);
+    }
+
+    public function toggleVariantStatus($variantId)
+    {
+        $variant = \App\Models\ProductVariant::findOrFail($variantId);
+        $variant->status = $variant->status == 1 ? 0 : 1;
+        $variant->save();
+
+        $product = Product::find($variant->product_id);
+        if ($product) {
+            $product->syncFromVariants();
+        }
+
+        return response()->json(['success' => true, 'message' => 'Cập nhật trạng thái thành công']);
+    }
+
+    public function uploadVariantThumbnail(Request $request)
+    {
+        $request->validate([
+            'thumbnail' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+        ]);
+
+        if ($request->hasFile('thumbnail')) {
+            $file = $request->file('thumbnail');
+            $extension = $file->extension();
+            $filename = 'variant_' . date('YmdHis') . '_' . uniqid() . '.' . $extension;
+            $file->move(public_path('images/product'), $filename);
+            return response()->json([
+                'success' => true,
+                'filename' => $filename,
+                'url' => asset('images/product/' . $filename)
+            ]);
+        }
+
+        return response()->json(['success' => false, 'message' => 'Không tìm thấy file hình ảnh'], 400);
+    }
 }

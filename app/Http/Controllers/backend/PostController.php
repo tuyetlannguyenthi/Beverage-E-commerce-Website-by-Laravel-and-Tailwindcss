@@ -60,30 +60,28 @@ class PostController extends Controller
     public function store(StorePostRequest $request)
     {
         $post = new Post();
+        $post->title = $request->title;
+        $post->slug = $request->slug ?: str($request->title)->slug();
+        $post->type = $request->type;
+        $post->topic_id = $request->topic_id;
+        $post->content = $request->content ?? '';
+        $post->description = $request->description ?? '';
+        $post->sort_order = $request->sort_order ?? 0;
+        $post->status = $request->status;
+        $post->created_by = Auth::id() ?? 1;
+
         if ($request->hasFile('thumbnail')) {
             $file = $request->file('thumbnail');
             $extension = $file->extension();
             $filename = date('YmdHis') . "." . $extension;
             $file->move(public_path('images/post'), $filename);
             $post->thumbnail = $filename;
-            
-            $post->title = $request->title;
-            $post->slug = $request->slug;
-            $post->type = $request->type;
-            $post->topic_id = $request->topic_id;
-            $post->content = $request->content;
-            $post->description = $request->description;
-           
-            $post->created_by = Auth::id() ?? 1;
-            $post->created_at = date('Y-m-d H:i:s');
-            $post->status = $request->status;
-            $post->save();
-            return redirect()->route('admin.post.index')->with('success', 'Thêm thành công');
         }
-        else
-        {
-            return back()->with('error', 'Chưa chọn hình');
+
+        if ($post->save()) {
+            return redirect()->route('admin.post.index')->with('success', 'Thêm bài viết thành công');
         }
+        return back()->with('error', 'Thêm bài viết thất bại');
     }
 
     /**
@@ -137,11 +135,11 @@ class PostController extends Controller
         $post->slug = $request->slug;
         $post->type = $request->type;
         $post->topic_id = $request->topic_id;
-        $post->content = $request->content;
-        $post->description = $request->description;
-        //upload file
+        $post->content = $request->content ?? '';
+        $post->description = $request->description ?? '';
+        $post->sort_order = $request->sort_order ?? 0;
+        
         if ($request->hasFile('thumbnail')) {
-            //Xóa hình cũ
             if ($post->thumbnail && File::exists(public_path("images/post/" . $post->thumbnail))) {
                 File::delete(public_path("images/post/" . $post->thumbnail));
             }
@@ -151,7 +149,7 @@ class PostController extends Controller
             $file->move(public_path('images/post'), $filename);
             $post->thumbnail = $filename;
         }
-        //end upload file
+
         $post->updated_by = Auth::id() ?? 1;
         $post->updated_at = date('Y-m-d H:i:s');
         $post->status = $request->status;
@@ -168,18 +166,18 @@ class PostController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function destroy(string $id)
-{
-    $posts = Post::withTrashed()->where('id', $id)->first();
-    if ($posts != null) {
-        //Xóa hình
-        if ($posts->image && File::exists(public_path("images/post/" . $posts->image))) {
-            File::delete(public_path("images/post/" . $post->image));
+    {
+        $post = Post::withTrashed()->find($id);
+        if ($post) {
+            // Xóa hình ảnh
+            if ($post->thumbnail && File::exists(public_path("images/post/" . $post->thumbnail))) {
+                File::delete(public_path("images/post/" . $post->thumbnail));
+            }
+            $post->forceDelete();
+            return redirect()->route('admin.post.trash')->with('success', 'Xóa vĩnh viễn thành công');
         }
-        $posts->forceDelete();
-        return redirect()->route('admin.post.trash')->with('success', 'Xóa thành công');
+        return redirect()->route('admin.post.trash')->with('error', 'Mẫu tin không tồn tại');
     }
-    return redirect()->route('admin.post.trash')->with('error', 'Mẫu tin không tồn tại');
-}
 
     public function trash() {
         $posts = Post::onlyTrashed()
