@@ -51,15 +51,23 @@
                     <a href="#" class="hover:text-white transition-colors flex items-center"><i
                             class="fa-solid fa-globe mr-1"></i> Tiếng Việt</a>
                     <span class="opacity-30">|</span>
-                    @if(session('user_site'))
+                    @php
+                        $headerUser = session('user_site');
+                        if (!$headerUser && Auth::check()) {
+                            $headerUser = Auth::user();
+                            session()->put('user_site', $headerUser);
+                            session()->put('user_id', $headerUser->id);
+                        }
+                    @endphp
+                    @if($headerUser)
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open"
                                 class="hover:text-white transition-colors flex items-center font-bold focus:outline-none">
                                 <div
                                     class="w-5 h-5 bg-white/20 rounded-full flex items-center justify-center mr-1.5 text-[9px] font-black uppercase">
-                                    {{ mb_substr(session('user_site')->username ?? 'U', 0, 1) }}
+                                    {{ mb_substr($headerUser->username ?? 'U', 0, 1) }}
                                 </div>
-                                {{ session('user_site')->username }}
+                                {{ $headerUser->username }}
                                 <i class="fa-solid fa-chevron-down ml-1 text-[9px]"></i>
                             </button>
                             <div x-show="open" @click.away="open = false" x-transition

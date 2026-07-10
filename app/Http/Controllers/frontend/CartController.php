@@ -46,8 +46,31 @@ class CartController extends Controller
         return view('frontend.cart', compact('cart', 'suggestedVouchers'));
     }
     
+    /**
+     * Kiểm tra xem người dùng hiện tại có phải admin không.
+     * Admin không được phép mua hàng qua giao diện người dùng.
+     */
+    private function isAdminUser(): bool
+    {
+        $user = session()->get('user_site');
+        if (!$user) return false;
+        $role = is_array($user) ? ($user['roles'] ?? '') : ($user->roles ?? '');
+        return $role === 'admin';
+    }
+
     public function addcart(Request $request, $id)
     {
+        // Tài khoản Admin không được phép mua hàng trực tiếp
+        if ($this->isAdminUser()) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tài khoản Admin không được phép mua hàng. Vui lòng dùng tài khoản khách hàng.'
+                ], 403);
+            }
+            return redirect()->back()->with('error', 'Tài khoản Admin không được phép mua hàng. Vui lòng đăng nhập bằng tài khoản khách hàng.');
+        }
+
         $product = Product::find($id);
         if (!$product) {
             return response()->json(['success' => false, 'message' => 'Sản phẩm không tồn tại'], 404);
@@ -198,6 +221,11 @@ class CartController extends Controller
             return redirect()->route('site.login')->with('error', 'Bạn cần đăng nhập để thanh toán.');
         }
 
+        // Tài khoản Admin không được phép thanh toán
+        if ($this->isAdminUser()) {
+            return redirect()->route('site.cart')->with('error', 'Tài khoản Admin không được phép mua hàng. Vui lòng dùng tài khoản khách hàng.');
+        }
+
         $cart = session()->get('cart', []);
         $selectedKeys = session()->get('checkout_selected', []);
         
@@ -242,21 +270,43 @@ class CartController extends Controller
         if ($order->save()) {
             foreach ($checkoutItems as $key => $item) {
                 $productId = (int)explode(':', (string)$key)[0];
-                $orderDetail = new Orderdetail();
-                $orderDetail->order_id = $order->id;
-                $orderDetail->product_id = $productId;
-                $orderDetail->variant_id = $item['variant_id'] ?? null;
-                $orderDetail->qty = $item['qty'];
-                $orderDetail->price = $item['price'];
-                $orderDetail->discount = 0;
-                $orderDetail->amount = $item['qty'] * $item['price'] - $orderDetail->discount;
-                $orderDetail->payment = $order->payment ?? 'cod';
-                $orderDetail->save();
-                
-                // Subtract inventory automatically
+                $variantId = $item['variant_id'] ?? null;
+
+                // --- Price Snapshot (variant-first priority) ---
                 $product = Product::find($productId);
+                $variant = $variantId ? ProductVariant::find($variantId) : null;
+
+                if ($variant) {
+                    $snapshotCost  = $variant->price_cost  ?? ($product->price_cost ?? 0);
+                    $snapshotBuy   = $variant->price_buy   ?? ($product->price_buy ?? 0);
+                    $snapshotSale  = ($variant->price_sale > 0) ? $variant->price_sale : null;
+                } else {
+                    $snapshotCost  = $product->price_cost ?? 0;
+                    $snapshotBuy   = $product->price_buy  ?? 0;
+                    $snapshotSale  = ($product->price_sale > 0) ? $product->price_sale : null;
+                }
+                $snapshotFinal = $snapshotSale ? $snapshotSale : $snapshotBuy;
+                // --- End Price Snapshot ---
+
+                $orderDetail = new Orderdetail();
+                $orderDetail->order_id              = $order->id;
+                $orderDetail->product_id            = $productId;
+                $orderDetail->variant_id            = $variantId;
+                $orderDetail->qty                   = $item['qty'];
+                $orderDetail->price                 = $item['price'];
+                $orderDetail->discount              = 0;
+                $orderDetail->amount                = $item['qty'] * $item['price'] - $orderDetail->discount;
+                $orderDetail->payment               = $order->payment ?? 'cod';
+                // Snapshot frozen prices
+                $orderDetail->cost_at_purchase      = $snapshotCost;
+                $orderDetail->price_at_purchase     = $snapshotBuy;
+                $orderDetail->sale_price_at_purchase = $snapshotSale;
+                $orderDetail->final_price           = $snapshotFinal;
+                $orderDetail->save();
+
+                // Subtract inventory automatically
                 if ($product) {
-                    $product->decrementStock($item['qty'], $item['variant_id'] ?? null, "Bán hàng (Đơn hàng #{$order->id})");
+                    $product->decrementStock($item['qty'], $variantId, "Bán hàng (Đơn hàng #{$order->id})");
                 }
 
                 // Xóa item đã mua khỏi giỏ hàng
@@ -280,6 +330,11 @@ class CartController extends Controller
 
     public function checkoutPre(Request $request)
     {
+        // Tài khoản Admin không được phép thanh toán
+        if ($this->isAdminUser()) {
+            return redirect()->route('site.cart')->with('error', 'Tài khoản Admin không được phép mua hàng. Vui lòng dùng tài khoản khách hàng.');
+        }
+
         $selectedItems = $request->input('selected_items', []);
         $quantities = $request->input('qty', []);
         
@@ -351,6 +406,11 @@ class CartController extends Controller
     // VNPay return callback to finalize order and persist to DB
     public function vnpayPrefill(Request $request)
     {
+        // Tài khoản Admin không được phép thanh toán
+        if ($this->isAdminUser()) {
+            return response()->json(['ok' => false, 'error' => 'Tài khoản Admin không được phép mua hàng.'], 403);
+        }
+
         $validator = \Validator::make($request->all(), [
             'delivery_name' => 'required|string|max:100',
             'delivery_email' => ['required', new \App\Rules\ValidEmail(false)],
@@ -503,21 +563,43 @@ class CartController extends Controller
         if ($order->save()) {
             foreach ($checkoutItems as $key => $item) {
                 $productId = (int)explode(':', (string)$key)[0];
-                $detail = new Orderdetail();
-                $detail->order_id = $order->id;
-                $detail->product_id = $productId;
-                $detail->variant_id = $item['variant_id'] ?? null;
-                $detail->qty = $item['qty'];
-                $detail->price = $item['price'];
-                $detail->discount = 0;
-                $detail->amount = $item['qty'] * $item['price'];
-                $detail->payment = 'vnpay';
-                $detail->save();
-                
-                // Subtract inventory automatically
+                $variantId = $item['variant_id'] ?? null;
+
+                // --- Price Snapshot (variant-first priority) ---
                 $product = Product::find($productId);
+                $variant = $variantId ? ProductVariant::find($variantId) : null;
+
+                if ($variant) {
+                    $snapshotCost  = $variant->price_cost  ?? ($product->price_cost ?? 0);
+                    $snapshotBuy   = $variant->price_buy   ?? ($product->price_buy ?? 0);
+                    $snapshotSale  = ($variant->price_sale > 0) ? $variant->price_sale : null;
+                } else {
+                    $snapshotCost  = $product->price_cost ?? 0;
+                    $snapshotBuy   = $product->price_buy  ?? 0;
+                    $snapshotSale  = ($product->price_sale > 0) ? $product->price_sale : null;
+                }
+                $snapshotFinal = $snapshotSale ? $snapshotSale : $snapshotBuy;
+                // --- End Price Snapshot ---
+
+                $detail = new Orderdetail();
+                $detail->order_id               = $order->id;
+                $detail->product_id             = $productId;
+                $detail->variant_id             = $variantId;
+                $detail->qty                    = $item['qty'];
+                $detail->price                  = $item['price'];
+                $detail->discount               = 0;
+                $detail->amount                 = $item['qty'] * $item['price'];
+                $detail->payment                = 'vnpay';
+                // Snapshot frozen prices
+                $detail->cost_at_purchase       = $snapshotCost;
+                $detail->price_at_purchase      = $snapshotBuy;
+                $detail->sale_price_at_purchase = $snapshotSale;
+                $detail->final_price            = $snapshotFinal;
+                $detail->save();
+
+                // Subtract inventory automatically
                 if ($product) {
-                    $product->decrementStock($item['qty'], $item['variant_id'] ?? null, "Thanh toán VNPay (Đơn hàng #{$order->id})");
+                    $product->decrementStock($item['qty'], $variantId, "Thanh toán VNPay (Đơn hàng #{$order->id})");
                 }
 
                 // Remove purchased items from main cart

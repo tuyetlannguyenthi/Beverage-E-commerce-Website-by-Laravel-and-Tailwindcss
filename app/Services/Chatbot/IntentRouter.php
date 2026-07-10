@@ -4,10 +4,11 @@ namespace App\Services\Chatbot;
 
 class IntentRouter
 {
-    public const INTENT_ORDER = 'order';
-    public const INTENT_PRODUCT = 'product';
-    public const INTENT_POLICY = 'policy';
-    public const INTENT_GENERAL = 'general';
+    public const INTENT_ORDER      = 'order';
+    public const INTENT_PRODUCT    = 'product';
+    public const INTENT_POLICY     = 'policy';
+    public const INTENT_GENERAL    = 'general';
+    public const INTENT_WEIGHT_LOSS = 'weight_loss';
 
     public function detect(string $message): string
     {
@@ -15,6 +16,12 @@ class IntentRouter
 
         if ($this->matchesOrderIntent($text)) {
             return self::INTENT_ORDER;
+        }
+
+        // Weight-loss intent được kiểm tra TRƯỚC product intent
+        // để đảm bảo lọc theo calo chính xác thay vì tìm kiếm từ khóa thông thường
+        if ($this->matchesWeightLossIntent($text)) {
+            return self::INTENT_WEIGHT_LOSS;
         }
 
         if ($this->matchesProductIntent($text)) {
@@ -81,6 +88,42 @@ class IntentRouter
 
         foreach ($keywords as $keyword) {
             if (mb_strpos($text, $keyword) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function matchesWeightLossIntent(string $text): bool
+    {
+        // Từ khóa trực tiếp về giảm cân / ăn kiêng
+        $keywords = [
+            'giảm cân', 'giam can', 'ăn kiêng', 'an kien', 'diet',
+            'ít calo', 'it calo', 'calo thấp', 'calo thap', 'ít năng lượng',
+            'it nang luong', 'low calorie', 'ít kcal', 'it kcal',
+            'duy trì vóc dáng', 'duy tri voc dang', 'kiểm soát cân nặng',
+            'kiem soat can nang', 'cân nặng', 'can nang', 'vóc dáng', 'voc dang',
+            'không béo', 'khong beo', 'healthy', 'lành mạnh', 'lanh manh',
+            'detox', 'thanh lọc', 'thanh loc',
+        ];
+
+        foreach ($keywords as $keyword) {
+            if (mb_strpos($text, $keyword) !== false) {
+                return true;
+            }
+        }
+
+        // Regex nhận dạng "dưới X calo/kcal" hoặc "<X calo"
+        $patterns = [
+            '/dưới\s*\d+\s*(calo|kcal|cal)/ui',
+            '/duoi\s*\d+\s*(calo|kcal|cal)/ui',
+            '/\b(calo|kcal)\s*(thấp|thap|dưới|duoi|ít|it|nhỏ|nho)/ui',
+            '/\bunder\s*\d+\s*(calori|kcal|cal)/ui',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $text)) {
                 return true;
             }
         }

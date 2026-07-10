@@ -21,6 +21,7 @@
         "@fortawesome/react-fontawesome": "^0.2.2",
         "@vitejs/plugin-react": "^4.3.4",
         "artisan": "^0.1.2",
+        "ckeditor": "^4.12.1",
         "cors": "^2.8.5",
         "express": "^4.21.2",
         "php": "^1.1.0",

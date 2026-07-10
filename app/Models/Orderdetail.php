@@ -11,7 +11,12 @@ class Orderdetail extends Model
 
     protected $table = 'orderdetail';
     public $timestamps = false;
-    protected $fillable = ['order_id','product_id','qty','price','discount','amount','payment','is_gift','meta','variant_id'];
+    protected $fillable = [
+        'order_id', 'product_id', 'variant_id', 'qty',
+        'price', 'discount', 'amount', 'payment', 'is_gift', 'meta',
+        // Price snapshot columns (frozen at the moment of purchase)
+        'cost_at_purchase', 'price_at_purchase', 'sale_price_at_purchase', 'final_price',
+    ];
 
     public function product()
     {

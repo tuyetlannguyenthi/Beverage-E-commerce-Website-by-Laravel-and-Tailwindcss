@@ -450,6 +450,9 @@ class ProductController extends Controller
             'view' => $view,
             'q' => $q,
             'recommendProducts' => $recommendProducts,
+            'userLat' => $userLat,
+            'userLng' => $userLng,
+            'shops' => collect(),
         ]);
     }
 

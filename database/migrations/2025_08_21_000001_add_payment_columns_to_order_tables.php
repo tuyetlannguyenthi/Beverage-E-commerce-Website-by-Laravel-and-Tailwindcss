@@ -7,23 +7,31 @@ return new class extends Migration
 {
 	public function up(): void
 	{
-		Schema::table('order', function (Blueprint $table) {
-			$table->string('payment', 50)->default('cod')->after('status');
-		});
+		if (!Schema::hasColumn('order', 'payment')) {
+			Schema::table('order', function (Blueprint $table) {
+				$table->string('payment', 50)->default('cod')->after('status');
+			});
+		}
 
-		Schema::table('orderdetail', function (Blueprint $table) {
-			$table->string('payment', 50)->default('cod')->after('amount');
-		});
+		if (!Schema::hasColumn('orderdetail', 'payment')) {
+			Schema::table('orderdetail', function (Blueprint $table) {
+				$table->string('payment', 50)->default('cod')->after('amount');
+			});
+		}
 	}
 
 	public function down(): void
 	{
-		Schema::table('order', function (Blueprint $table) {
-			$table->dropColumn('payment');
-		});
+		if (Schema::hasColumn('order', 'payment')) {
+			Schema::table('order', function (Blueprint $table) {
+				$table->dropColumn('payment');
+			});
+		}
 
-		Schema::table('orderdetail', function (Blueprint $table) {
-			$table->dropColumn('payment');
-		});
+		if (Schema::hasColumn('orderdetail', 'payment')) {
+			Schema::table('orderdetail', function (Blueprint $table) {
+				$table->dropColumn('payment');
+			});
+		}
 	}
 }; 

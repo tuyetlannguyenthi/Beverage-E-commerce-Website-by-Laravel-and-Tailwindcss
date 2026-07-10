@@ -23,15 +23,20 @@ class OrderConfirmationTest extends TestCase
         $user = User::first();
         if (!$user) {
             $user = User::create([
-                'name' => 'Test User',
+                'fullname' => 'Test User',
+                'username' => 'testuser_' . time(),
                 'email' => 'user_' . time() . '@test.com',
                 'password' => bcrypt('password'),
-                'role' => 'customer',
+                'roles' => 'customer',
                 'status' => 1,
+                'gender' => 'male',
+                'thumbnail' => '',
+                'phone' => '0912345678',
+                'address' => '123 Test Street',
+                'created_by' => 1,
             ]);
         }
 
-        // 2. Get or create product
         $product = Product::first();
         if (!$product) {
             $product = Product::create([
@@ -43,19 +48,23 @@ class OrderConfirmationTest extends TestCase
                 'price_sale' => 25000,
                 'qty' => 100,
                 'status' => 1,
-                'detail' => 'Chi tiet san pham',
+                'content' => 'Chi tiet san pham',
+                'description' => 'Mota',
+                'thumbnail' => 'test.jpg',
                 'created_by' => 1,
             ]);
         }
 
+        $cartKey = (string)$product->id;
         $cart = [
-            '1' => [
+            $cartKey => [
                 'product_id' => $product->id,
+                'variant_id' => null,
                 'name' => $product->name,
                 'variant' => null,
-                'price' => 25000,
+                'price' => (float)($product->price_sale > 0 ? $product->price_sale : $product->price_buy),
                 'qty' => 2,
-                'thumbnail' => 'test.jpg'
+                'thumbnail' => $product->thumbnail ?? 'test.jpg'
             ]
         ];
 
@@ -67,7 +76,7 @@ class OrderConfirmationTest extends TestCase
                 'email' => $user->email,
             ],
             'cart' => $cart,
-            'checkout_selected' => ['1'],
+            'checkout_selected' => [$cartKey],
         ])->post(route('site.checkout'), [
             'delivery_name' => 'Nguyễn Văn A',
             'delivery_email' => 'test_buyer@gmail.com',
@@ -98,9 +107,17 @@ class OrderConfirmationTest extends TestCase
         $order = Order::first();
         if (!$order) {
             $user = User::first() ?? User::create([
-                'name' => 'Test User',
+                'fullname' => 'Test User',
+                'username' => 'testuser_' . time(),
                 'email' => 'user_test@test.com',
                 'password' => bcrypt('password'),
+                'roles' => 'customer',
+                'status' => 1,
+                'gender' => 'male',
+                'thumbnail' => '',
+                'phone' => '0912345678',
+                'address' => '123 Test Street',
+                'created_by' => 1,
             ]);
             $order = Order::create([
                 'user_id' => $user->id,

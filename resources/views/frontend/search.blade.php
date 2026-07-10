@@ -320,12 +320,7 @@
 
                 <!-- TAB 1: ALL RESULTS (SUMMARY TAB) -->
       
-                    <!-- 1. Products Section (Top 8) -->               </a>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
+                <div class="space-y-8">
 
                     <!-- 2. Products Section (Top 8) -->
                     @if($productsCount > 0)
@@ -512,12 +507,12 @@
                             <!-- Location Radius (Distance) -->
                             <div>
                                 <label class="text-[10px] font-bold uppercase text-slate-400 block mb-2 tracking-wider">Vị trí đại lý</label>
-                                <select name="radius" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 font-bold text-xs outline-none cursor-pointer uppercase text-slate-800" onchange="this.form.submit()" {{ !$userLat ? 'disabled' : '' }}>
+                                <select name="radius" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 font-bold text-xs outline-none cursor-pointer uppercase text-slate-800" onchange="this.form.submit()" {{ !($userLat ?? null) ? 'disabled' : '' }}>
                                     <option value="">Bán kính giao hàng</option>
                                     <option value="5" {{ request('radius')=='5'?'selected':'' }}>Trong vòng 5 km</option>
                                     <option value="10" {{ request('radius')=='10'?'selected':'' }}>Trong vòng 10 km</option>
                                 </select>
-                                @if(!$userLat)
+                                @if(!($userLat ?? null))
                                     <span class="text-[8px] text-red-500 font-medium mt-1 block">Bật định vị để dùng bộ lọc này</span>
                                 @endif
                             </div>

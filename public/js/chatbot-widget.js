@@ -32,17 +32,38 @@
 
     function renderProductCards(products) {
         if (!products || !products.length) return '';
-        return products.map(p => `
+        return products.map(p => {
+            // Calorie badge color based on nutrition classification
+            let calorieBadge = '';
+            if (p.calories !== null && p.calories !== undefined) {
+                let calorieColor, calorieLabel;
+                if (p.calories < 50) {
+                    calorieColor = 'bg-emerald-500';
+                    calorieLabel = '🟢 ' + p.calories + ' kcal';
+                } else if (p.calories <= 150) {
+                    calorieColor = 'bg-amber-500';
+                    calorieLabel = '🟡 ' + p.calories + ' kcal';
+                } else {
+                    calorieColor = 'bg-rose-500';
+                    calorieLabel = '🔴 ' + p.calories + ' kcal';
+                }
+                calorieBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full ${calorieColor} text-white text-[9px] font-bold">${calorieLabel}</span>`;
+            }
+            
+            return `
             <a href="${p.url}" target="_blank" rel="noopener"
-               class="mt-2 flex items-center gap-2 rounded-xl border border-cyan-100 bg-gradient-to-r from-cyan-50/80 to-teal-50/50 p-2 transition hover:border-teal-300 hover:shadow-sm">
-                <img src="${p.thumbnail}" alt="${p.name}" class="h-12 w-12 rounded-lg object-contain bg-white p-0.5">
+               class="mt-2 flex items-center gap-2 rounded-xl border border-cyan-100 bg-gradient-to-r from-cyan-50/80 to-teal-50/50 p-2 transition hover:border-teal-300 hover:shadow-sm hover:scale-[1.02]">
+                <img src="${p.thumbnail}" alt="${p.name}" class="h-12 w-12 rounded-lg object-contain bg-white p-0.5 shadow-sm">
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-xs font-bold text-slate-800">${p.name}</p>
                     <p class="text-xs font-black text-teal-600">${p.price}</p>
-                    <p class="text-[10px] ${p.in_stock ? 'text-emerald-600' : 'text-rose-500'}">${p.in_stock ? 'Còn hàng' : 'Tạm hết hàng'}</p>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        ${calorieBadge}
+                        <span class="text-[10px] ${p.in_stock ? 'text-emerald-600' : 'text-rose-500'} font-semibold">${p.in_stock ? '✓ Còn hàng' : '✗ Tạm hết'}</span>
+                    </div>
                 </div>
             </a>
-        `).join('');
+        `}).join('');
     }
 
     function renderBotMessage(text, products) {

@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProductVariant extends Model
 {
     protected $table = 'product_variants';
-    protected $fillable = ['product_id', 'name', 'type', 'volume', 'price_buy', 'price_sale', 'qty', 'status', 'thumbnail'];
+    protected $fillable = ['product_id', 'name', 'type', 'volume', 'price_cost', 'price_buy', 'price_sale', 'qty', 'status', 'thumbnail'];
 
     protected $casts = [
+        'price_cost' => 'float',
         'price_buy' => 'float',
         'price_sale' => 'float',
         'qty' => 'integer',

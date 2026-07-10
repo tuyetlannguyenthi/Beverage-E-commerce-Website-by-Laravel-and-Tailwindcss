@@ -23,9 +23,15 @@ class User extends Authenticatable
         'email',
         'password',
         'fullname',
+        'gender',
+        'thumbnail',
         'phone',
         'address',
+        'roles',
+        'created_by',
+        'updated_by',
         'membership_level',
+        'status',
     ];
 
     public function orders(): HasMany

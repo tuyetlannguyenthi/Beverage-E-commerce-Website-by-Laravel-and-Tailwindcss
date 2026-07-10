@@ -92,23 +92,50 @@ class OrderController extends Controller
             foreach ($orderItems as $item) {
                 $detail = new \App\Models\Orderdetail();
                 $detail->order_id = $order->id;
-                
+
+                $productId = null;
+                $variantId = null;
+
                 // Handle product/variant ID
                 if (strpos($item['id'], 'p-') === 0) {
-                    $detail->product_id = str_replace('p-', '', $item['id']);
+                    $productId = (int) str_replace('p-', '', $item['id']);
                 } else {
-                    // It's a variant ID, we should store it too if the schema supports it
-                    // For now, let's assume we store the product ID associated with the variant
+                    // It's a variant ID
                     $variant = \App\Models\ProductVariant::find($item['id']);
-                    $detail->product_id = $variant->product_id;
-                    // You might want a variant_id column in orderdetail table
+                    if ($variant) {
+                        $productId = $variant->product_id;
+                        $variantId = $variant->id;
+                    }
                 }
-                
-                $detail->qty = $item['qty'];
-                $detail->price = $item['price'];
-                $detail->discount = 0; // Set default discount
-                $detail->amount = $item['price'] * $item['qty'];
-                $detail->meta = $item['variant'] ?? null; // Store variant info
+                $detail->product_id = $productId;
+                $detail->variant_id = $variantId;
+
+                // --- Price Snapshot (variant-first priority) ---
+                $product = $productId ? \App\Models\Product::find($productId) : null;
+                $variantModel = $variantId ? \App\Models\ProductVariant::find($variantId) : null;
+
+                if ($variantModel) {
+                    $snapshotCost  = $variantModel->price_cost ?? ($product->price_cost ?? 0);
+                    $snapshotBuy   = $variantModel->price_buy  ?? ($product->price_buy  ?? 0);
+                    $snapshotSale  = ($variantModel->price_sale > 0) ? $variantModel->price_sale : null;
+                } else {
+                    $snapshotCost  = $product->price_cost ?? 0;
+                    $snapshotBuy   = $product->price_buy  ?? 0;
+                    $snapshotSale  = ($product->price_sale > 0) ? $product->price_sale : null;
+                }
+                $snapshotFinal = $snapshotSale ? $snapshotSale : $snapshotBuy;
+                // --- End Price Snapshot ---
+
+                $detail->qty                    = $item['qty'];
+                $detail->price                  = $item['price'];
+                $detail->discount               = 0;
+                $detail->amount                 = $item['price'] * $item['qty'];
+                $detail->meta                   = $item['variant'] ?? null;
+                // Snapshot frozen prices
+                $detail->cost_at_purchase       = $snapshotCost;
+                $detail->price_at_purchase      = $snapshotBuy;
+                $detail->sale_price_at_purchase = $snapshotSale;
+                $detail->final_price            = $snapshotFinal;
                 $detail->save();
             }
             // Log initial status
@@ -317,6 +344,18 @@ class OrderController extends Controller
                 'note' => $request->reason ?? 'Admin cập nhật trạng thái',
                 'created_by' => Auth::id() ?? 1
             ]);
+
+            // Gửi email thông báo trạng thái mới cho khách hàng
+            if ($order->email) {
+                try {
+                    $statusLabel = Order::statusMap()[$newStatus] ?? 'Không xác định';
+                    $statusNote = $request->reason ?? '';
+                    \Illuminate\Support\Facades\Mail::to($order->email)->send(new \App\Mail\OrderStatusChangedMail($order, $statusLabel, $statusNote));
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\Log::error("Failed to send order status changed email: " . $e->getMessage());
+                }
+            }
+
             return response()->json(['success' => true, 'message' => 'Cập nhật trạng thái thành công']);
         }
         return response()->json(['success' => false, 'message' => 'Cập nhật thất bại'], 500);

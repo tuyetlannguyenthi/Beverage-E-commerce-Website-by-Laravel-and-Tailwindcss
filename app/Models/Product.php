@@ -24,6 +24,7 @@ class Product extends Model
         'slug',
         'content',
         'description',
+        'price_cost',
         'price_buy',
         'price_sale',
         'qty',
@@ -35,6 +36,7 @@ class Product extends Model
     ];
 
     protected $casts = [
+        'price_cost' => 'decimal:2',
         'price_buy' => 'decimal:2',
         'price_sale' => 'decimal:2',
         'qty' => 'integer',
@@ -130,7 +132,19 @@ class Product extends Model
         }
     }
 
+    /**
+     * Reviews hiển thị ngoài trang chủ (chỉ status=1).
+     * Dùng cho hiển thị, tính rating trung bình.
+     */
     public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)->where('status', 1)->latest();
+    }
+
+    /**
+     * Tất cả reviews (kể cả bị ẩn) – dùng cho Admin panel.
+     */
+    public function allReviews(): HasMany
     {
         return $this->hasMany(ProductReview::class)->latest();
     }
@@ -140,13 +154,20 @@ class Product extends Model
         return $this->hasMany(ProductFavorite::class);
     }
 
+    /**
+     * Điểm trung bình chỉ tính từ review đang HIỂN THỊ (status=1).
+     * Khi Admin ẩn một review, điểm này tự động cập nhật.
+     */
     public function getAverageRatingAttribute(): float
     {
-        $count = $this->reviews()->count();
+        $count = $this->reviews()->count(); // đã lọc visible
         if ($count === 0) return 0.0;
         return round($this->reviews()->avg('rating'), 1);
     }
 
+    /**
+     * Số lượng review hiển thị (visible only).
+     */
     public function getReviewsCountAttribute(): int
     {
         return $this->reviews()->count();
@@ -219,5 +240,99 @@ class Product extends Model
             'order_id' => $orderId,
             'created_by' => session('user_site')['id'] ?? Auth::id()
         ]);
+    }
+
+    /**
+     * Bóc tách động nội dung sản phẩm thành các phần nhỏ có cấu trúc
+     */
+    public function getParsedContentAttribute(): array
+    {
+        $raw = $this->content;
+        if (empty($raw)) {
+            return [];
+        }
+
+        // Nội dung soạn bằng CKEditor (HTML) — hiển thị trực tiếp, không parse theo emoji
+        if (preg_match('/<[^>]+>/', $raw)) {
+            return [];
+        }
+
+        // Tách chuỗi theo dấu xuống dòng
+        $lines = explode("\n", $raw);
+        $sections = [];
+        $currentSectionKey = null;
+
+        // Định nghĩa bản đồ các section và tiêu đề thân thiện
+        $sectionMap = [
+            '📌' => ['key' => 'intro',        'title' => 'Giới thiệu sản phẩm',      'icon' => '📌'],
+            '📋' => ['key' => 'details',      'title' => 'Thông tin chi tiết',        'icon' => '📋'],
+            '🧪' => ['key' => 'ingredients',  'title' => 'Thành phần chính',          'icon' => '🧪'],
+            '📊' => ['key' => 'nutrition',    'title' => 'Giá trị dinh dưỡng',        'icon' => '📊'],
+            '⭐' => ['key' => 'highlights',   'title' => 'Đặc điểm nổi bật',          'icon' => '⭐'],
+            '💡' => ['key' => 'benefits',     'title' => 'Công dụng & Lợi ích',      'icon' => '💡'],
+            '📖' => ['key' => 'usage',        'title' => 'Hướng dẫn sử dụng',        'icon' => '📖'],
+            '🌡️' => ['key' => 'storage',      'title' => 'Hướng dẫn bảo quản',       'icon' => '🌡️'],
+            '👥' => ['key' => 'target',       'title' => 'Đối tượng sử dụng',        'icon' => '👥'],
+            '🏭' => ['key' => 'manufacturer', 'title' => 'Thông tin nhà sản xuất',    'icon' => '🏭'],
+            '🔍' => ['key' => 'keywords',     'title' => 'Từ khóa liên quan',        'icon' => '🔍'],
+        ];
+
+        foreach ($lines as $line) {
+            $trimmedLine = trim($line);
+            if ($trimmedLine === '') {
+                if ($currentSectionKey) {
+                    $sections[$currentSectionKey]['body'][] = '';
+                }
+                continue;
+            }
+
+            // Kiểm tra xem dòng này có bắt đầu bằng một trong các emoji tiêu đề không
+            $matched = false;
+            foreach ($sectionMap as $emoji => $info) {
+                // Sử dụng mb_strpos để hỗ trợ Unicode hoàn hảo
+                if (mb_strpos($trimmedLine, $emoji) === 0) {
+                    $currentSectionKey = $info['key'];
+                    $sections[$currentSectionKey] = [
+                        'title' => $info['title'],
+                        'icon'  => $info['icon'],
+                        'body'  => []
+                    ];
+                    
+                    // Loại bỏ emoji và nhãn tiêu đề ở dòng đầu tiên nếu dòng đó chứa nhiều hơn chỉ tiêu đề
+                    // Tiêu đề thường có định dạng dạng "📌 GIỚI THIỆU SẢN PHẨM" hoặc "📌 GIỚI THIỆU SẢN PHẨM: mô tả..."
+                    // Ta chỉ giữ lại phần nội dung sau tiêu đề nếu có, còn không thì bỏ dòng tiêu đề này đi
+                    $headerText = mb_substr($trimmedLine, mb_strlen($emoji));
+                    // Tìm các từ khóa tiêu đề chung để xóa
+                    $cleanHeader = preg_replace('/^(GIỚI THIỆU SẢN PHẨM|THÔNG TIN CHI TIẾT|THÀNH PHẦN|GIÁ TRỊ DINH DƯỠNG|ĐẶC ĐIỂM NỔI BẬT|CÔNG DỤNG \/ LỢI ÍCH|CÔNG DỤNG & LỢI ÍCH|HƯỚNG DẪN SỬ DỤNG|HƯỚNG DẪN BẢO QUẢN|ĐỐI TƯỢNG SỬ DỤNG|THÔNG TIN NHÀ SẢN XUẤT|TỪ KHÓA LIÊN QUAN)[:\-–\s]*/iu', '', trim($headerText));
+                    
+                    if (trim($cleanHeader) !== '') {
+                        $sections[$currentSectionKey]['body'][] = trim($cleanHeader);
+                    }
+                    $matched = true;
+                    break;
+                }
+            }
+
+            if (!$matched) {
+                if ($currentSectionKey) {
+                    $sections[$currentSectionKey]['body'][] = $line;
+                } else {
+                    // Nếu dòng đầu tiên không thuộc section nào, cho vào mặc định 'general'
+                    $currentSectionKey = 'general';
+                    $sections[$currentSectionKey] = [
+                        'title' => 'Mô tả chung',
+                        'icon'  => '📝',
+                        'body'  => [$line]
+                    ];
+                }
+            }
+        }
+
+        // Chuyển mảng body thành chuỗi văn bản sạch
+        foreach ($sections as $k => $sec) {
+            $sections[$k]['body'] = trim(implode("\n", $sec['body']));
+        }
+
+        return $sections;
     }
 }

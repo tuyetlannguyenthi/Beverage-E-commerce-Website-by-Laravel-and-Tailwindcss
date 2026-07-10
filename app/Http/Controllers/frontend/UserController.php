@@ -36,10 +36,11 @@ class UserController extends Controller
         $user = User::where($args)->first();
         if ($user != null) {
             if (Hash::check($password, $user->password)) {
-                // Đăng nhập qua Auth guard (đồng bộ với admin)
                 Auth::login($user);
-                session()->put('user_site', $user);
+                session()->put('user_site', $user->fresh());
                 session()->put('username', $user->username);
+                session()->put('user_id', $user->id);
+                session()->regenerate();
                 return redirect()->route('site.home')->with('success', 'Đăng nhập thành công');
             } else {
                 return redirect()->route('site.login')->with('error', 'Mật khẩu không đúng');
@@ -54,6 +55,7 @@ class UserController extends Controller
         // Xóa thông tin người dùng khỏi session
         session()->forget('user_site');
         session()->forget('username');
+        session()->forget('user_id');
         
         // Đăng xuất người dùng (Auth guard)
         Auth::logout();
@@ -99,7 +101,7 @@ class UserController extends Controller
     public function profile()
     {
         $sessionUser = session('user_site');
-        $userId = $sessionUser->id ?? Auth::id();
+        $userId = $sessionUser->id ?? session('user_id') ?? Auth::id();
         if (!$userId) {
             return redirect()->route('site.login')->with('error', 'Bạn cần đăng nhập để xem hồ sơ.');
         }
@@ -114,7 +116,7 @@ class UserController extends Controller
     public function updateProfile(Request $request)
     {
         $sessionUser = session('user_site');
-        $userId = $sessionUser->id ?? Auth::id();
+        $userId = $sessionUser->id ?? session('user_id') ?? Auth::id();
         if (!$userId) {
             return redirect()->route('site.login')->with('error', 'Bạn cần đăng nhập để cập nhật hồ sơ.');
         }
@@ -143,6 +145,7 @@ class UserController extends Controller
 
         // Cập nhật lại session hiển thị ở header
         session()->put('user_site', $user->fresh());
+        session()->put('user_id', $user->id);
 
         return back()->with('success', 'Cập nhật hồ sơ thành công');
     }

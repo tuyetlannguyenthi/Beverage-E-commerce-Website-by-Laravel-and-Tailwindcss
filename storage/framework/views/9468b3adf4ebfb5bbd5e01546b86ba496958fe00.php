@@ -312,18 +312,48 @@
                         </div>
 
                         
-                        <div class="mt-6 grid gap-3 sm:grid-cols-2">
-                            <button type="button"
-                                onclick="addToCartWithAlert('<?php echo e($product->id); ?>', '<?php echo e(addslashes($product->name)); ?>')"
-                                class="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-cyan-500 bg-white text-[15px] font-bold text-cyan-700 shadow-md shadow-cyan-100/50 transition-all duration-300 hover:bg-cyan-50 active:scale-[0.98] focus:outline-none">
-                                <svg class="h-5 w-5 fill-current" viewBox="0 0 20 20"><path d="M15.5 13H5.8L4.2 3.8h-3v-1.5h4l1.6 9.2h9.7v1.5zm-8.8 4a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zm7.6 0a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM17 5v2.5h-1V5h-2.5V4H16V1.5h1V4h2.5v1H17z" fill-rule="evenodd" clip-rule="evenodd"/></svg>
-                                Thêm vào giỏ
-                            </button>
-                            <button type="button" onclick="buyNow('<?php echo e($product->id); ?>')"
-                                class="flex h-14 items-center justify-center rounded-2xl bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500 text-[15px] font-bold text-white shadow-lg shadow-cyan-300/30 transition-all duration-300 hover:from-cyan-600 hover:via-teal-600 hover:to-emerald-600 active:scale-[0.98] focus:outline-none">
-                                Mua ngay
-                            </button>
-                        </div>
+                        <?php
+                            $sessionUser = session('user_site');
+                            $isAdmin = $sessionUser && (
+                                (is_array($sessionUser) && ($sessionUser['roles'] ?? '') === 'admin') ||
+                                (is_object($sessionUser) && ($sessionUser->roles ?? '') === 'admin')
+                            );
+                        ?>
+
+                        <?php if($isAdmin): ?>
+                            
+                            <div class="mt-6 rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-5">
+                                <div class="flex items-start gap-3">
+                                    <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100">
+                                        <svg class="h-5 w-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-amber-800">Tài khoản Admin không thể mua hàng</p>
+                                        <p class="mt-1 text-xs text-amber-600">Bạn đang đăng nhập với vai trò Quản trị viên. Để mua hàng, vui lòng sử dụng tài khoản khách hàng.</p>
+                                        <a href="<?php echo e(route('admin.dashboard')); ?>" class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-200 transition">
+                                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                            Về trang quản trị
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                                <button type="button"
+                                    onclick="addToCartWithAlert('<?php echo e($product->id); ?>', '<?php echo e(addslashes($product->name)); ?>')"
+                                    class="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-cyan-500 bg-white text-[15px] font-bold text-cyan-700 shadow-md shadow-cyan-100/50 transition-all duration-300 hover:bg-cyan-50 active:scale-[0.98] focus:outline-none">
+                                    <svg class="h-5 w-5 fill-current" viewBox="0 0 20 20"><path d="M15.5 13H5.8L4.2 3.8h-3v-1.5h4l1.6 9.2h9.7v1.5zm-8.8 4a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zm7.6 0a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM17 5v2.5h-1V5h-2.5V4H16V1.5h1V4h2.5v1H17z" fill-rule="evenodd" clip-rule="evenodd"/></svg>
+                                    Thêm vào giỏ
+                                </button>
+                                <button type="button" onclick="buyNow('<?php echo e($product->id); ?>')"
+                                    class="flex h-14 items-center justify-center rounded-2xl bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500 text-[15px] font-bold text-white shadow-lg shadow-cyan-300/30 transition-all duration-300 hover:from-cyan-600 hover:via-teal-600 hover:to-emerald-600 active:scale-[0.98] focus:outline-none">
+                                    Mua ngay
+                                </button>
+                            </div>
+                        <?php endif; ?>
+
 
                         
                         <div class="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-5">
@@ -402,20 +432,216 @@
                     </div>
 
                     
+                    <?php
+                        $parsedContent = $product->parsed_content;
+                        $hasSummary = trim(strip_tags($product->description ?? '')) !== '';
+                        $hasDetail = trim(strip_tags($product->content ?? '')) !== '';
+                    ?>
+
                     <div class="pd-card rounded-[24px] p-6 sm:p-8">
-                        <h2 class="pd-section-title mb-6 text-base font-bold uppercase tracking-wide text-slate-800">
+                        <h2 class="pd-section-title mb-2 text-base font-bold uppercase tracking-wide text-slate-800">
                             Mô tả sản phẩm
                         </h2>
-                        <div class="prose prose-sm max-w-none leading-relaxed text-slate-600">
-                            <div class="whitespace-pre-wrap"><?php echo strip_tags($product->description, '<br><b><strong><i><em>'); ?></div>
-                            <?php if(!empty($product->content)): ?>
-                                <div class="mt-6 border-t border-slate-100 pt-6 whitespace-pre-wrap">
-                                    <?php echo strip_tags($product->content, '<br><b><strong><i><em>'); ?>
+                        <p class="mb-6 text-sm text-slate-500">Thông tin chi tiết, thành phần và hướng dẫn sử dụng từ nhà sản xuất.</p>
 
+                        <?php if($hasSummary): ?>
+                            <div class="mb-8 overflow-hidden rounded-2xl border border-cyan-100/80 bg-gradient-to-br from-cyan-50/60 to-teal-50/40 p-5 sm:p-6">
+                                <h3 class="flex items-center gap-2 text-sm font-bold text-cyan-800">
+                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    Tóm tắt nổi bật
+                                </h3>
+                                <?php if (isset($component)) { $__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4 = $component; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.product-rich-content','data' => ['html' => $product->description,'variant' => 'summary','class' => 'mt-3 font-medium text-slate-700']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('product-rich-content'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['html' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($product->description),'variant' => 'summary','class' => 'mt-3 font-medium text-slate-700']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4)): ?>
+<?php $component = $__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4; ?>
+<?php unset($__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4); ?>
+<?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if(!empty($parsedContent)): ?>
+                            
+                            <div class="border-b border-slate-100">
+                                <nav class="-mb-px flex flex-wrap gap-2 sm:gap-4" aria-label="Tabs" id="productDescTabs">
+                                    <?php $isFirst = true; ?>
+                                    <?php $__currentLoopData = $parsedContent; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $section): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                        <?php if($key !== 'keywords'): ?>
+                                            <button type="button"
+                                                data-tab-target="<?php echo e($key); ?>"
+                                                class="tab-btn flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs sm:text-sm font-bold transition-all duration-200 focus:outline-none
+                                                <?php echo e($isFirst ? 'border-cyan-500 text-cyan-600 bg-cyan-50/20 rounded-t-xl' : 'border-transparent text-slate-400 hover:text-slate-600 hover:border-slate-300'); ?>">
+                                                <span><?php echo e($section['icon']); ?></span>
+                                                <span><?php echo e($section['title']); ?></span>
+                                            </button>
+                                            <?php $isFirst = false; ?>
+                                        <?php endif; ?>
+                                    <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                </nav>
+                            </div>
+
+                            <div class="mt-6" id="productDescTabContents">
+                                <?php $isFirst = true; ?>
+                                <?php $__currentLoopData = $parsedContent; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $section): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                    <?php if($key !== 'keywords'): ?>
+                                        <div data-tab-content="<?php echo e($key); ?>" class="tab-pane <?php echo e($isFirst ? '' : 'hidden'); ?> animate-fadeIn">
+                                            <?php if($key === 'details'): ?>
+                                                <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white">
+                                                    <table class="min-w-full divide-y divide-slate-100">
+                                                        <tbody class="divide-y divide-slate-50 bg-white">
+                                                            <?php $__currentLoopData = explode("\n", $section['body']); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                                                <?php if(trim($item) !== ''): ?>
+                                                                    <?php
+                                                                        $parts = explode(':', $item, 2);
+                                                                        $label = trim(str_replace(['•', '*'], '', $parts[0] ?? ''));
+                                                                        $val = trim($parts[1] ?? '');
+                                                                    ?>
+                                                                    <?php if($val !== ''): ?>
+                                                                        <tr class="transition hover:bg-slate-50/50">
+                                                                            <td class="w-[180px] whitespace-nowrap px-4 py-3.5 text-sm font-bold text-slate-400"><?php echo e($label); ?></td>
+                                                                            <td class="px-4 py-3.5 text-sm font-bold text-slate-700"><?php echo e($val); ?></td>
+                                                                        </tr>
+                                                                    <?php else: ?>
+                                                                        <tr class="transition hover:bg-slate-50/50">
+                                                                            <td colspan="2" class="px-4 py-3 text-sm text-slate-600"><?php echo e(trim($item)); ?></td>
+                                                                        </tr>
+                                                                    <?php endif; ?>
+                                                                <?php endif; ?>
+                                                            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            <?php else: ?>
+                                                <div class="rounded-2xl border border-slate-100/80 bg-slate-50/30 p-5 text-sm font-medium leading-relaxed text-slate-600 whitespace-pre-wrap"><?php echo e($section['body']); ?></div>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php $isFirst = false; ?>
+                                    <?php endif; ?>
+                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                            </div>
+
+                            <?php if(!empty($parsedContent['keywords'])): ?>
+                                <div class="mt-8 border-t border-slate-100 pt-6">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-extrabold uppercase tracking-wide text-slate-400">Từ khóa:</span>
+                                        <?php $__currentLoopData = explode(',', $parsedContent['keywords']['body']); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $tag): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                            <?php if(trim($tag) !== ''): ?>
+                                                <a href="<?php echo e(route('site.product.index', ['q' => trim($tag)])); ?>"
+                                                    class="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200/50 transition hover:bg-cyan-50 hover:text-cyan-700 hover:ring-cyan-200">
+                                                    #<?php echo e(trim($tag)); ?>
+
+                                                </a>
+                                            <?php endif; ?>
+                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                    </div>
                                 </div>
                             <?php endif; ?>
-                        </div>
+
+                        <?php elseif($hasDetail): ?>
+                            
+                            <div class="rounded-2xl border border-slate-100 bg-white p-5 sm:p-6">
+                                <?php if (isset($component)) { $__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4 = $component; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.product-rich-content','data' => ['html' => $product->content]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('product-rich-content'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['html' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($product->content)]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4)): ?>
+<?php $component = $__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4; ?>
+<?php unset($__componentOriginalc254754b9d5db91d5165876f9d051922ca0066f4); ?>
+<?php endif; ?>
+                            </div>
+
+                            
+                            <?php
+                                $content = strip_tags($product->content ?? '');
+                                $keywordsMatch = [];
+                                preg_match('/🔍\s*TỪ\s*KHÓA\s*LIÊN\s*QUAN\s*(.+?)(?=\n|$)/ui', $content, $keywordsMatch);
+                                $extractedKeywords = [];
+                                if (!empty($keywordsMatch[1])) {
+                                    $keywordString = trim($keywordsMatch[1]);
+                                    $extractedKeywords = array_filter(array_map('trim', explode(',', $keywordString)), function($k) { return !empty($k); });
+                                }
+                            ?>
+
+                            <?php if(!empty($extractedKeywords)): ?>
+                                <div class="mt-8 border-t border-slate-100 pt-6">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-400">
+                                            <span>🔍</span>
+                                            <span>Từ khóa liên quan:</span>
+                                        </span>
+                                        <?php $__currentLoopData = $extractedKeywords; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $keyword): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                            <a href="<?php echo e(route('site.search', ['q' => $keyword])); ?>"
+                                                class="inline-flex items-center rounded-full bg-gradient-to-r from-cyan-50 to-teal-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-cyan-200/60 transition duration-200 hover:from-cyan-100 hover:to-teal-100 hover:text-cyan-700 hover:ring-cyan-300 hover:shadow-sm">
+                                                <?php echo e($keyword); ?>
+
+                                            </a>
+                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-6 py-10 text-center">
+                                <p class="text-sm italic text-slate-400">Chưa có mô tả chi tiết cho sản phẩm này.</p>
+                            </div>
+                        <?php endif; ?>
                     </div>
+
+                    <link rel="stylesheet" href="<?php echo e(asset('css/product-rich-content.css')); ?>">
+                    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            document.querySelectorAll('[data-rich-text]').forEach(function (el) {
+                                el.innerHTML = DOMPurify.sanitize(el.dataset.rawHtml || '', {
+                                    ADD_TAGS: ['figure', 'figcaption'],
+                                    ADD_ATTR: ['target', 'rel', 'style', 'class', 'width', 'height', 'align']
+                                });
+                                delete el.dataset.rawHtml;
+                            });
+
+                            const tabButtons = document.querySelectorAll('#productDescTabs .tab-btn');
+                            const tabPanes = document.querySelectorAll('#productDescTabContents .tab-pane');
+                            tabButtons.forEach(btn => {
+                                btn.addEventListener('click', () => {
+                                    const target = btn.dataset.tabTarget;
+                                    tabButtons.forEach(b => {
+                                        b.classList.remove('border-cyan-500', 'text-cyan-600', 'bg-cyan-50/20', 'rounded-t-xl');
+                                        b.classList.add('border-transparent', 'text-slate-400');
+                                    });
+                                    btn.classList.remove('border-transparent', 'text-slate-400');
+                                    btn.classList.add('border-cyan-500', 'text-cyan-600', 'bg-cyan-50/20', 'rounded-t-xl');
+                                    tabPanes.forEach(pane => pane.classList.add('hidden'));
+                                    const activePane = document.querySelector(`#productDescTabContents [data-tab-content="${target}"]`);
+                                    if (activePane) activePane.classList.remove('hidden');
+                                });
+                            });
+                        });
+                    </script>
+
+                    <style>
+                        @keyframes fadeIn {
+                            from { opacity: 0; transform: translateY(4px); }
+                            to { opacity: 1; transform: translateY(0); }
+                        }
+                        .animate-fadeIn { animation: fadeIn 0.25s ease-out forwards; }
+                    </style>
+
 
                     <?php echo $__env->make('frontend.product.partials.comments', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
                 </div>

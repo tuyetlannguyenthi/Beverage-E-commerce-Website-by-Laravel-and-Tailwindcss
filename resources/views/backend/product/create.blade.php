@@ -85,40 +85,15 @@
                         </div>
 
                         <div class="row mb-4">
-                            <div class="col-md-6">
-                                <label for="price_buy" class="form-label">Giá bán <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <input type="number" class="form-control @error('price_buy') is-invalid @enderror" 
-                                           id="price_buy" name="price_buy" value="{{ old('price_buy') }}" 
-                                           min="1000" step="1000" required>
-                                    <span class="input-group-text">₫</span>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-2">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="has_sale_price" name="has_sale_price" {{ old('has_sale_price') ? 'checked' : '' }}>
-                                        <label class="form-check-label" for="has_sale_price">Có giá giảm</label>
-                                    </div>
-                                </div>
-                                <div id="price_sale_container" style="display: none;">
-                                    <label for="price_sale" class="form-label">Giá sale (giảm giá)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control @error('price_sale') is-invalid @enderror" 
-                                            id="price_sale" name="price_sale" value="{{ old('price_sale') }}" 
-                                            min="0" step="1000">
-                                        <span class="input-group-text">₫</span>
-                                    </div>
+                            <div class="col-12">
+                                <div class="alert alert-info border-0 small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Giá và tồn kho được thiết lập tại mục <strong>Phân loại sản phẩm</strong> — mỗi sản phẩm cần ít nhất 1 biến thể.
                                 </div>
                             </div>
                         </div>
 
                         <div class="row mb-4">
-                            <div class="col-md-6">
-                                <label for="qty" class="form-label">Số lượng</label>
-                                <input type="number" class="form-control @error('qty') is-invalid @enderror" 
-                                       id="qty" name="qty" value="{{ old('qty', 0) }}" min="0">
-                            </div>
                             <div class="col-md-6">
                                 <label for="status" class="form-label">Trạng thái</label>
                                 <select class="form-select" id="status" name="status">
@@ -128,14 +103,33 @@
                             </div>
                         </div>
 
-                        <div class="mb-4">
-                            <label for="description" class="form-label">Mô tả ngắn</label>
-                            <textarea class="form-control" id="description" name="description" rows="3">{{ old('description') }}</textarea>
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="content" class="form-label">Nội dung chi tiết</label>
-                            <textarea class="form-control" id="content" name="content" rows="6">{{ old('content') }}</textarea>
+                        <div class="card product-editor-card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-white py-3 border-bottom">
+                                <div class="d-flex align-items-start gap-2">
+                                    <div class="rounded-circle bg-primary bg-opacity-10 p-2 text-primary">
+                                        <i class="bi bi-file-richtext"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1 fw-bold">Mô tả sản phẩm</h6>
+                                        <p class="product-editor-hint mb-0">Soạn thảo như Word — chèn ảnh, bảng, định dạng văn bản tùy ý (CKEditor).</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-4">
+                                    <label for="description" class="form-label fw-semibold">Mô tả tóm tắt</label>
+                                    <p class="product-editor-hint mb-2">Hiển thị nổi bật ở đầu trang chi tiết — 2–3 câu giới thiệu sản phẩm.</p>
+                                    <textarea class="form-control" id="description" name="description" rows="3">{{ old('description') }}</textarea>
+                                </div>
+                                <div>
+                                    <label for="content" class="form-label fw-semibold">Mô tả chi tiết <span class="text-danger">*</span></label>
+                                    <p class="product-editor-hint mb-2">Nội dung đầy đủ: thành phần, dinh dưỡng, hướng dẫn sử dụng, ảnh minh họa…</p>
+                                    <textarea class="form-control @error('content') is-invalid @enderror" id="content" name="content" rows="8">{{ old('content') }}</textarea>
+                                    @error('content')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -184,6 +178,7 @@
                                                 <th class="ps-4" width="80">Ảnh</th>
                                                 <th>Loại</th>
                                                 <th>Dung tích</th>
+                                                <th>Giá nhập</th>
                                                 <th>Giá bán</th>
                                                 <th>Giá sale</th>
                                                 <th>Số lượng</th>
@@ -191,7 +186,7 @@
                                             </tr>
                                         </thead>
                                         <tbody id="variantsTable">
-                                            <tr><td colspan="7" class="text-center py-4 text-muted">Chưa có phân loại nào</td></tr>
+                                            <tr><td colspan="8" class="text-center py-4 text-muted">Chưa có phân loại nào</td></tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -245,16 +240,26 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Giá bán</label>
-                        <input type="number" class="form-control" id="var_price_buy" placeholder="Theo giá SP">
+                        <label class="form-label fw-bold">Giá nhập <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="var_price_cost" min="1" step="1000" oninput="checkPricing()" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Giá sale</label>
-                        <input type="number" class="form-control" id="var_price_sale" placeholder="Theo giá SP">
+                        <label class="form-label fw-bold">Giá bán niêm yết <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="var_price_buy" min="1000" step="1000" oninput="checkPricing()" required>
                     </div>
-                    <div class="col-12">
-                        <label class="form-label">Số lượng trong kho</label>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Giá sale</label>
+                        <input type="number" class="form-control" id="var_price_sale" min="0" step="1000" oninput="checkPricing()">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Số lượng trong kho</label>
                         <input type="number" class="form-control" id="var_qty" value="0">
+                    </div>
+                    <div class="col-12" id="loss_warning" style="display:none;">
+                        <div class="alert alert-warning border-0 small mb-0 py-2 d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                            <div><strong>Cảnh báo bán lỗ vốn:</strong> Giá sale đang thấp hơn giá nhập hàng!</div>
+                        </div>
                     </div>
                     <div class="col-12">
                         <label class="form-label fw-bold">Ảnh biến thể</label>
@@ -276,7 +281,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.ckeditor.com/4.25.1-lts/standard/ckeditor.js"></script>
+@include('backend.partials.product-ckeditor')
 <script>
 let variants = [];
 const variantModal = new bootstrap.Modal(document.getElementById('variantModal'));
@@ -306,19 +311,18 @@ function removeVietnameseTones(str) {
 
 document.addEventListener('DOMContentLoaded', function() {
     renderVariants();
-    updateParentProductFields();
 
-    // Form sync
-    document.getElementById('productForm').addEventListener('submit', () => {
+    document.getElementById('productForm').addEventListener('submit', (e) => {
+        if (typeof window.syncProductEditors === 'function') {
+            window.syncProductEditors();
+        }
+        if (variants.length === 0) {
+            e.preventDefault();
+            alert('Vui lòng thêm ít nhất một biến thể (phân loại + dung tích + giá).');
+            return;
+        }
         document.getElementById('variants_json').value = JSON.stringify(variants);
     });
-
-    // CKEditor
-    if (window.CKEDITOR) {
-        const uploadUrl = '{{ route('admin.upload.ckeditor') }}?&_token={{ csrf_token() }}';
-        CKEDITOR.replace('description', { height: 150, filebrowserUploadUrl: uploadUrl, filebrowserUploadMethod: 'form' });
-        CKEDITOR.replace('content', { height: 260, filebrowserUploadUrl: uploadUrl, filebrowserUploadMethod: 'form' });
-    }
 
     // Slug generation
     const nameInput = document.getElementById('name');
@@ -326,13 +330,6 @@ document.addEventListener('DOMContentLoaded', function() {
     nameInput.addEventListener('input', function() {
         let text = removeVietnameseTones(this.value);
         slugInput.value = text.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').trim();
-    });
-
-    // Sale Price Toggle
-    const hasSalePriceCheckbox = document.getElementById('has_sale_price');
-    const priceSaleContainer = document.getElementById('price_sale_container');
-    hasSalePriceCheckbox.addEventListener('change', () => {
-        priceSaleContainer.style.display = hasSalePriceCheckbox.checked ? 'block' : 'none';
     });
 
     // Preview main image
@@ -345,50 +342,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
-
-function updateParentProductFields() {
-    const priceBuyInput = document.getElementById('price_buy');
-    const priceSaleInput = document.getElementById('price_sale');
-    const qtyInput = document.getElementById('qty');
-    const hasSaleCheckbox = document.getElementById('has_sale_price');
-
-    if (variants.length > 0) {
-        // Calculate
-        const qtys = variants.map(v => parseInt(v.qty) || 0);
-        const totalQty = qtys.reduce((a, b) => a + b, 0);
-
-        const buyPrices = variants.map(v => parseFloat(v.price_buy)).filter(p => !isNaN(p) && p !== null);
-        const minBuyPrice = buyPrices.length > 0 ? Math.min(...buyPrices) : 0;
-
-        const salePrices = variants.map(v => parseFloat(v.price_sale)).filter(p => !isNaN(p) && p !== null && p > 0);
-        const minSalePrice = salePrices.length > 0 ? Math.min(...salePrices) : null;
-
-        // Set values
-        qtyInput.value = totalQty;
-        qtyInput.readOnly = true;
-
-        priceBuyInput.value = minBuyPrice > 0 ? minBuyPrice : '';
-        priceBuyInput.readOnly = true;
-
-        if (minSalePrice !== null) {
-            hasSaleCheckbox.checked = true;
-            document.getElementById('price_sale_container').style.display = 'block';
-            priceSaleInput.value = minSalePrice;
-        } else {
-            hasSaleCheckbox.checked = false;
-            document.getElementById('price_sale_container').style.display = 'none';
-            priceSaleInput.value = '';
-        }
-        priceSaleInput.readOnly = true;
-        hasSaleCheckbox.disabled = true; // Disable checkbox
-    } else {
-        // Enable
-        qtyInput.readOnly = false;
-        priceBuyInput.readOnly = false;
-        priceSaleInput.readOnly = false;
-        hasSaleCheckbox.disabled = false;
-    }
-}
 
 async function uploadVariantImage(input) {
     if (!input.files || !input.files[0]) return;
@@ -425,11 +378,22 @@ async function uploadVariantImage(input) {
     }
 }
 
+function checkPricing() {
+    const cost = parseFloat(document.getElementById('var_price_cost').value) || 0;
+    const sale = parseFloat(document.getElementById('var_price_sale').value) || 0;
+    const warning = document.getElementById('loss_warning');
+    if (sale > 0 && sale < cost) {
+        warning.style.display = 'block';
+    } else {
+        warning.style.display = 'none';
+    }
+}
+
 function renderVariants() {
     const container = document.getElementById('variantsTable');
     container.innerHTML = '';
     if (variants.length === 0) {
-        container.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted small italic">Chưa có phân loại nào</td></tr>';
+        container.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted small italic">Chưa có phân loại nào</td></tr>';
         return;
     }
     variants.forEach((v, index) => {
@@ -441,8 +405,9 @@ function renderVariants() {
                 <td class="ps-4">${imgHtml}</td>
                 <td><span class="badge bg-soft-primary text-primary border border-primary px-3">${v.type}</span></td>
                 <td><span class="fw-bold">${v.volume}</span></td>
-                <td>${v.price_buy ? numberFormat(v.price_buy) + '₫' : '<span class="text-muted small">Mặc định</span>'}</td>
-                <td>${v.price_sale ? numberFormat(v.price_sale) + '₫' : '<span class="text-muted small">Mặc định</span>'}</td>
+                <td>${v.price_cost ? numberFormat(v.price_cost) + '₫' : '<span class="text-danger small">Thiếu giá nhập</span>'}</td>
+                <td>${v.price_buy ? numberFormat(v.price_buy) + '₫' : '<span class="text-danger small">Thiếu giá</span>'}</td>
+                <td>${v.price_sale ? numberFormat(v.price_sale) + '₫' : '<span class="text-muted small">—</span>'}</td>
                 <td><span class="badge bg-light text-dark border px-3">${v.qty}</span></td>
                 <td class="text-end pe-4">
                     <button type="button" class="btn btn-sm btn-outline-info rounded-circle me-1" onclick="editVariant(${index})"><i class="bi bi-pencil-square"></i></button>
@@ -458,12 +423,14 @@ function openAddVariantModal() {
     document.getElementById('current_variant_index').value = '-1';
     document.getElementById('var_type').value = 'Lon';
     document.getElementById('var_volume').value = '330ml';
+    document.getElementById('var_price_cost').value = '';
     document.getElementById('var_price_buy').value = '';
     document.getElementById('var_price_sale').value = '';
     document.getElementById('var_qty').value = '0';
     document.getElementById('var_thumbnail_file').value = '';
     document.getElementById('var_thumbnail').value = '';
     document.getElementById('var_thumbnail_preview').style.display = 'none';
+    document.getElementById('loss_warning').style.display = 'none';
     variantModal.show();
 }
 
@@ -473,6 +440,7 @@ function editVariant(index) {
     document.getElementById('current_variant_index').value = index;
     document.getElementById('var_type').value = v.type;
     document.getElementById('var_volume').value = v.volume;
+    document.getElementById('var_price_cost').value = v.price_cost || '';
     document.getElementById('var_price_buy').value = v.price_buy || '';
     document.getElementById('var_price_sale').value = v.price_sale || '';
     document.getElementById('var_qty').value = v.qty || 0;
@@ -486,17 +454,37 @@ function editVariant(index) {
     } else {
         previewContainer.style.display = 'none';
     }
-
+    checkPricing();
     variantModal.show();
 }
 
 function saveVariant() {
     const index = parseInt(document.getElementById('current_variant_index').value);
+    const priceCostVal = document.getElementById('var_price_cost').value;
+    if (!priceCostVal || parseFloat(priceCostVal) <= 0) {
+        alert('Vui lòng nhập giá nhập lớn hơn 0.');
+        return;
+    }
+    const priceBuyVal = document.getElementById('var_price_buy').value;
+    if (!priceBuyVal || parseFloat(priceBuyVal) < 1000) {
+        alert('Vui lòng nhập giá bán tối thiểu 1.000₫ cho biến thể.');
+        return;
+    }
+    if (parseFloat(priceBuyVal) < parseFloat(priceCostVal)) {
+        alert('Giá bán niêm yết phải lớn hơn hoặc bằng giá nhập.');
+        return;
+    }
+    const priceSaleVal = document.getElementById('var_price_sale').value;
+    if (priceSaleVal && parseFloat(priceSaleVal) >= parseFloat(priceBuyVal)) {
+        alert('Giá sale phải nhỏ hơn giá bán niêm yết.');
+        return;
+    }
     const data = {
         type: document.getElementById('var_type').value,
         volume: document.getElementById('var_volume').value,
-        price_buy: document.getElementById('var_price_buy').value ? parseFloat(document.getElementById('var_price_buy').value) : null,
-        price_sale: document.getElementById('var_price_sale').value ? parseFloat(document.getElementById('var_price_sale').value) : null,
+        price_cost: parseFloat(priceCostVal),
+        price_buy: parseFloat(priceBuyVal),
+        price_sale: priceSaleVal ? parseFloat(priceSaleVal) : null,
         qty: parseInt(document.getElementById('var_qty').value) || 0,
         thumbnail: document.getElementById('var_thumbnail').value || null,
         status: 1
@@ -505,14 +493,12 @@ function saveVariant() {
     else variants[index] = data;
     variantModal.hide();
     renderVariants();
-    updateParentProductFields();
 }
 
 function removeVariant(index) {
     if (confirm('Xóa phân loại này?')) {
         variants.splice(index, 1);
         renderVariants();
-        updateParentProductFields();
     }
 }
 

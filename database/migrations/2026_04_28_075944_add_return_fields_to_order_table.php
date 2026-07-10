@@ -13,7 +13,19 @@ return new class extends Migration
      */
     public function up()
     {
+        if (!Schema::hasTable('order')) {
+            Schema::create('order', function (Blueprint $table) {
+                $table->id();
+                $table->string('code')->nullable();
+                $table->timestamps();
+            });
+            return;
+        }
+
         Schema::table('order', function (Blueprint $table) {
+            if (!Schema::hasColumn('order', 'cancel_reason')) {
+                $table->text('cancel_reason')->nullable()->after('id');
+            }
             if (!Schema::hasColumn('order', 'return_reason')) {
                 $table->text('return_reason')->nullable()->after('cancel_reason');
             }

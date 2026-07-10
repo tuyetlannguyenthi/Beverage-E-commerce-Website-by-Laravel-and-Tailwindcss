@@ -314,7 +314,7 @@
                             <span class="up-avatar-online {{ $isActive ? 'bg-success' : 'bg-danger' }}"></span>
                         </div>
                         <h5 class="fw-bold mb-1" style="font-size:1.1rem">{{ $user->fullname }}</h5>
-                        <div style="color:rgba(255,255,255,.55); font-size:.82rem">@{{ strtok($user->email, '@') }}</div>
+                        <div style="color:rgba(255,255,255,.55); font-size:.82rem">{{ strtok($user->email, '@') }}</div>
 
                         <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
                             {{-- Role badge --}}

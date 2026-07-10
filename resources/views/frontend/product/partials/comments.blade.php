@@ -90,6 +90,19 @@
                                 </div>
                             </div>
                         @endif
+
+                        {{-- Reply của Admin --}}
+                        @if(!empty($rv->admin_reply))
+                            <div class="mt-4 rounded-xl border-l-4 border-cyan-500 bg-slate-50 p-4">
+                                <div class="flex items-center gap-2">
+                                    <div class="flex h-6 w-6 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">
+                                        Ad
+                                    </div>
+                                    <span class="text-xs font-bold text-cyan-800">Phản hồi từ shop</span>
+                                </div>
+                                <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ $rv->admin_reply }}</p>
+                            </div>
+                        @endif
                     </div>
                 </div>
             @endforeach
@@ -104,40 +117,98 @@
     </div>
 
     {{-- Review form --}}
+    @php
+        $userSite = session()->get('user_site');
+        $hasDeliveredOrder = false;
+        $alreadyReviewed = false;
+        
+        if ($userSite) {
+            // Check xem đã có đơn hàng ĐÃ GIAO (status = 3) chứa sản phẩm này chưa
+            $deliveredOrder = \App\Models\Order::where('user_id', $userSite['id'])
+                ->where('status', 3)
+                ->whereHas('details', fn($q) => $q->where('product_id', $product->id))
+                ->first();
+                
+            if ($deliveredOrder) {
+                $hasDeliveredOrder = true;
+                
+                // Check xem đơn hàng này đã review sản phẩm này chưa
+                $alreadyReviewed = \App\Models\ProductReview::where('user_id', $userSite['id'])
+                    ->where('product_id', $product->id)
+                    ->where('order_id', $deliveredOrder->id)
+                    ->exists();
+            }
+        }
+    @endphp
+
     <div class="mt-8 border-t border-slate-100 pt-8">
         <h3 class="mb-5 text-sm font-bold uppercase tracking-wide text-slate-700">Viết đánh giá của bạn</h3>
-        <form action="{{ route('site.product.review.store', ['id' => $product->id]) }}" method="POST"
-            class="space-y-5 rounded-2xl bg-slate-50/80 p-6 ring-1 ring-slate-100">
-            @csrf
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <label class="w-[120px] flex-shrink-0 text-sm font-semibold text-slate-600">Chất lượng</label>
-                <div class="rating-stars flex cursor-pointer flex-row-reverse justify-end text-slate-200">
-                    @foreach([5,4,3,2,1] as $star)
-                        <input type="radio" id="star{{ $star }}" name="rating" value="{{ $star }}" class="hidden peer" {{ $star === 1 ? 'checked' : '' }} />
-                        <label for="star{{ $star }}" class="h-7 w-7 transition hover:text-amber-400 peer-checked:text-amber-400">
-                            <svg class="h-full w-full fill-current" viewBox="0 0 14 14"><polygon points="7 -0.1 8.8 4.7 14 4.7 9.8 7.8 11.4 12.6 7 9.5 2.6 12.6 4.2 7.8 0 4.7 5.2 4.7 7 -0.1"/></svg>
-                        </label>
-                    @endforeach
+        
+        @if(!$userSite)
+            <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
+                <p class="text-sm text-slate-500 mb-3">Vui lòng đăng nhập bằng tài khoản thành viên để đánh giá sản phẩm.</p>
+                <a href="{{ route('site.login') }}" class="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-6 py-2 text-xs font-bold text-white shadow hover:from-cyan-600 hover:to-teal-600">
+                    Đăng nhập ngay
+                </a>
+            </div>
+        @elseif($isAdmin)
+            <div class="rounded-2xl border border-dashed border-amber-200 bg-amber-50/50 p-6 text-center">
+                <p class="text-sm font-semibold text-amber-800">Tài khoản Admin không được phép tạo đánh giá ở giao diện Client.</p>
+            </div>
+        @elseif(!$hasDeliveredOrder)
+            <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
+                <p class="text-sm text-slate-500"><i class="bi bi-info-circle me-1"></i> Bạn chỉ được đánh giá khi ĐÃ MUA hàng và đơn hàng đã chuyển sang trạng thái <strong>"Đã giao hàng thành công"</strong>.</p>
+            </div>
+        @elseif($alreadyReviewed)
+            <div class="rounded-2xl border border-teal-200 bg-teal-50 p-6 text-center">
+                <p class="text-sm font-bold text-teal-800"><i class="bi bi-check2-circle me-1"></i> Bạn đã gửi đánh giá cho sản phẩm này trong đơn hàng của mình.</p>
+                <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-teal-600">
+                    Trạng thái: Đã đánh giá thành công
+                </span>
+            </div>
+        @else
+            {{-- Cho phép đánh giá --}}
+            <form action="{{ route('site.product.review.store', ['id' => $product->id]) }}" method="POST"
+                class="space-y-5 rounded-2xl bg-slate-50/80 p-6 ring-1 ring-slate-100">
+                @csrf
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <label class="w-[120px] flex-shrink-0 text-sm font-semibold text-slate-600">Chất lượng</label>
+                    <div class="rating-stars flex cursor-pointer flex-row-reverse justify-end text-slate-200">
+                        @foreach([5,4,3,2,1] as $star)
+                            <input type="radio" id="star{{ $star }}" name="rating" value="{{ $star }}" class="hidden peer" {{ $star === 5 ? 'checked' : '' }} required />
+                            <label for="star{{ $star }}" class="h-7 w-7 transition hover:text-amber-400 peer-checked:text-amber-400">
+                                <svg class="h-full w-full fill-current" viewBox="0 0 14 14"><polygon points="7 -0.1 8.8 4.7 14 4.7 9.8 7.8 11.4 12.6 7 9.5 2.6 12.6 4.2 7.8 0 4.7 5.2 4.7 7 -0.1"/></svg>
+                            </label>
+                        @endforeach
+                    </div>
+                    <style>.rating-stars label:hover~label { color: #fbbf24; }</style>
                 </div>
-                <style>.rating-stars label:hover~label { color: #fbbf24; }</style>
-            </div>
-            <div class="flex flex-col gap-2 sm:flex-row">
-                <label class="w-[120px] flex-shrink-0 pt-2 text-sm font-semibold text-slate-600">Tên hiển thị</label>
-                <input name="author_name" placeholder="Tên của bạn"
-                    class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-100" />
-            </div>
-            <div class="flex flex-col gap-2 sm:flex-row">
-                <label class="w-[120px] flex-shrink-0 pt-2 text-sm font-semibold text-slate-600">Nhận xét</label>
-                <textarea name="content" rows="4"
-                    class="flex-1 resize-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-100"
-                    placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."></textarea>
-            </div>
-            <div class="flex justify-end">
-                <button type="submit"
-                    class="rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-8 py-2.5 text-sm font-bold text-white shadow-md shadow-cyan-200/50 transition hover:from-cyan-600 hover:to-teal-600">
-                    Gửi đánh giá
-                </button>
-            </div>
-        </form>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <label class="w-[120px] flex-shrink-0 pt-2 text-sm font-semibold text-slate-600 font-medium">Người viết</label>
+                    <input name="author_name" readonly value="{{ $userSite['fullname'] ?? $userSite['name'] ?? 'Thành viên' }}"
+                        class="flex-1 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm text-slate-500 shadow-sm outline-none cursor-not-allowed" />
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <label class="w-[120px] flex-shrink-0 pt-2 text-sm font-semibold text-slate-600">Nhận xét</label>
+                    <div class="flex-1">
+                        <textarea name="content" rows="4" required minlength="3" maxlength="500"
+                            class="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-100"
+                            placeholder="Chia sẻ cảm nhận thật của bạn về sản phẩm (từ 3 đến 500 ký tự)..."></textarea>
+                        <div class="mt-1 text-right text-[11px] text-slate-400" id="charCount">0/500 ký tự</div>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit"
+                        class="rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-8 py-2.5 text-sm font-bold text-white shadow-md shadow-cyan-200/50 transition hover:from-cyan-600 hover:to-teal-600">
+                        Gửi đánh giá
+                    </button>
+                </div>
+            </form>
+            <script>
+                document.querySelector('textarea[name="content"]').addEventListener('input', function() {
+                    document.getElementById('charCount').textContent = this.value.length + '/500 ký tự';
+                });
+            </script>
+        @endif
     </div>
 </div>

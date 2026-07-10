@@ -23,7 +23,7 @@ class LoginAdmin
         }
 
         $user = Auth::user();
-        if ($user->roles !== 'admin') {
+        if (strtolower((string) ($user->roles ?? '')) !== 'admin') {
             return redirect()->route('site.home')->with('error', 'Bạn không có quyền truy cập!');
         }
 

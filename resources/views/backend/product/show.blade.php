@@ -3,13 +3,16 @@
 @section('title', 'Chi tiết: ' . $product->name)
 
 @push('scripts')
+<link rel="stylesheet" href="{{ asset('css/product-rich-content.css') }}">
 {{-- DOMPurify (XSS sanitiser) loaded from CDN --}}
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Sanitise every rich-text block before displaying it
     document.querySelectorAll('[data-rich-text]').forEach(function (el) {
-        el.innerHTML = DOMPurify.sanitize(el.dataset.rawHtml || '');
+        el.innerHTML = DOMPurify.sanitize(el.dataset.rawHtml || '', {
+            ADD_TAGS: ['figure', 'figcaption'],
+            ADD_ATTR: ['target', 'rel', 'style', 'class', 'width', 'height', 'align']
+        });
         delete el.dataset.rawHtml;
     });
 });
@@ -75,14 +78,7 @@ document.addEventListener('DOMContentLoaded', function () {
     .pd-price-sale { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .pd-price-warn { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .pd-rich-content {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 16px 20px;
-        font-size: 0.97rem;
-        line-height: 1.75;
-        max-height: 320px;
-        overflow-y: auto;
+        max-height: none;
     }
     .pd-rich-content:empty::after {
         content: 'Không có nội dung';
@@ -119,17 +115,9 @@ document.addEventListener('DOMContentLoaded', function () {
 @section('content')
 
 @php
-    $priceBuy  = (float)($product->price_buy  ?? 0);
-    $priceSale = (float)($product->price_sale ?? 0);
-    $qty       = (int)($product->qty ?? 0);
-
-    $priceWarn = ($priceSale > 0 && $priceSale < $priceBuy);
-    $priceSaleEmpty = ($priceSale <= 0);
-
-    // Determine effective status considering qty=0
-    $statusCode    = (int)$product->status;
-    // status: 1=Hiện, 2=Ẩn, 3=Hết hàng (or derived when qty=0)
-    $outOfStock    = ($qty === 0);
+    $qty        = (int)($product->qty ?? 0);
+    $statusCode = (int)$product->status;
+    $outOfStock = ($qty === 0);
 @endphp
 
 <div class="main-content">
@@ -159,12 +147,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     </span>
                 @endif
 
-                {{-- Price warning --}}
-                @if ($priceWarn)
-                    <span class="badge bg-danger pd-badge-status">
-                        <i class="bi bi-exclamation-circle me-1"></i> Giá sale thấp hơn giá bán!
-                    </span>
-                @endif
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
@@ -273,43 +255,24 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th>Giá bán</th>
+                                    <th>Tổng tồn kho</th>
                                     <td>
-                                        <span class="pd-price-badge pd-price-buy">
-                                            {{ number_format($priceBuy, 0, ',', '.') }}₫
-                                        </span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Giá sale</th>
-                                    <td>
-                                        @if ($priceSaleEmpty)
-                                            <span class="text-muted fst-italic">Chưa thiết lập</span>
-                                        @elseif ($priceWarn)
-                                            <span class="pd-price-badge pd-price-warn">
-                                                {{ number_format($priceSale, 0, ',', '.') }}₫
-                                                <i class="bi bi-exclamation-triangle-fill ms-1"></i>
-                                            </span>
-                                            <div class="small text-danger mt-1">
-                                                ⚠️ Giá sale thấp hơn giá bán {{ number_format($priceBuy - $priceSale, 0, ',', '.') }}₫
-                                            </div>
+                                        @if ($outOfStock)
+                                            <span class="badge bg-dark fs-6">0</span>
+                                            <span class="text-warning small ms-2"><i class="bi bi-exclamation-triangle"></i> Hết hàng</span>
                                         @else
-                                            <span class="pd-price-badge pd-price-sale">
-                                                {{ number_format($priceSale, 0, ',', '.') }}₫
-                                            </span>
+                                            <span class="fw-bold text-success fs-6">{{ number_format($qty) }}</span>
+                                            <span class="text-muted small ms-2">(tổng từ biến thể)</span>
                                         @endif
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th>Số lượng tồn kho</th>
+                                    <th>Số biến thể</th>
                                     <td>
-                                        @if ($outOfStock)
-                                            <span class="badge bg-dark fs-6">0</span>
-                                            <span class="text-warning small ms-2">
-                                                <i class="bi bi-exclamation-triangle"></i> Hết hàng
-                                            </span>
+                                        @if ($product->allVariants->count())
+                                            <span class="badge bg-info-subtle text-info">{{ $product->allVariants->count() }} biến thể</span>
                                         @else
-                                            <span class="fw-bold text-success fs-6">{{ number_format($qty) }}</span>
+                                            <span class="badge bg-warning-subtle text-warning">Chưa có biến thể — cần thêm giá/tồn kho</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -349,42 +312,67 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
             </div>
 
-            {{-- Rich text: Description --}}
-            <div class="card mb-4">
+            {{-- Mô tả sản phẩm --}}
+            <div class="card mb-4 border-0 shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-file-richtext me-2 text-primary"></i>Mô tả sản phẩm</h6>
+                </div>
                 <div class="card-body">
-                    <p class="pd-section-title"><i class="bi bi-card-text me-1"></i> Mô tả ngắn</p>
-                    @if (trim(strip_tags($product->description ?? '')))
-                        {{-- data-raw-html is sanitised by DOMPurify in JS --}}
-                        <div class="pd-rich-content"
-                             data-rich-text
-                             data-raw-html="{{ htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8') }}">
+                    <p class="pd-section-title"><i class="bi bi-card-text me-1"></i> Mô tả tóm tắt</p>
+                    <x-product-rich-content
+                        :html="$product->description"
+                        variant="admin"
+                        empty-text="Chưa có mô tả tóm tắt."
+                        class="mb-4"
+                    />
+
+                    <p class="pd-section-title"><i class="bi bi-journal-richtext me-1"></i> Mô tả chi tiết</p>
+                    @php $parsedContent = $product->parsed_content; @endphp
+                    @if (!empty($parsedContent))
+                        <div class="accordion mb-0" id="productDetailAccordion">
+                            @php $isFirst = true; @endphp
+                            @foreach($parsedContent as $key => $section)
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="heading_{{ $key }}">
+                                        <button class="accordion-button {{ $isFirst ? '' : 'collapsed' }} fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ $key }}" aria-expanded="{{ $isFirst ? 'true' : 'false' }}" aria-controls="collapse_{{ $key }}">
+                                            <span class="me-2">{{ $section['icon'] }}</span>
+                                            {{ $section['title'] }}
+                                        </button>
+                                    </h2>
+                                    <div id="collapse_{{ $key }}" class="accordion-collapse collapse {{ $isFirst ? 'show' : '' }}" aria-labelledby="heading_{{ $key }}" data-bs-parent="#productDetailAccordion">
+                                        <div class="accordion-body">
+                                            <div class="product-rich-content product-rich-content--admin" style="white-space: pre-wrap;">{{ $section['body'] }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @php $isFirst = false; @endphp
+                            @endforeach
                         </div>
                     @else
-                        <p class="text-muted fst-italic small">Chưa có mô tả.</p>
+                        <x-product-rich-content
+                            :html="$product->content"
+                            variant="admin"
+                            empty-text="Chưa có mô tả chi tiết."
+                        />
                     @endif
                 </div>
             </div>
 
-            {{-- Rich text: Content --}}
-            <div class="card mb-4">
-                <div class="card-body">
-                    <p class="pd-section-title"><i class="bi bi-file-richtext me-1"></i> Nội dung chi tiết</p>
-                    @if (trim(strip_tags($product->content ?? '')))
-                        <div class="pd-rich-content"
-                             data-rich-text
-                             data-raw-html="{{ htmlspecialchars($product->content, ENT_QUOTES, 'UTF-8') }}">
-                        </div>
-                    @else
-                        <p class="text-muted fst-italic small">Chưa có nội dung.</p>
-                    @endif
-                </div>
-            </div>
 
-            {{-- Variants --}}
+            {{-- Variants (nguồn giá duy nhất) --}}
             @if ($product->allVariants->count())
             <div class="card mb-4">
                 <div class="card-body">
-                    <p class="pd-section-title"><i class="bi bi-collection me-1"></i> Danh sách biến thể ({{ $product->allVariants->count() }})</p>
+                    <p class="pd-section-title"><i class="bi bi-tags me-1"></i> Giá & tồn kho theo biến thể</p>
+                    @php $range = $product->price_range; @endphp
+                    <div class="alert alert-light border mb-3 py-2 small">
+                        <strong>Khoảng giá:</strong>
+                        {{ number_format($range['min_actual'], 0, ',', '.') }}₫
+                        @if($range['min_actual'] !== $range['max_actual'])
+                            – {{ number_format($range['max_actual'], 0, ',', '.') }}₫
+                        @endif
+                        · <strong>Tổng tồn:</strong> {{ number_format($qty) }} sp
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-sm variant-table mb-0">
                             <thead>
@@ -392,6 +380,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <th width="80">Ảnh</th>
                                     <th>Loại</th>
                                     <th>Thể tích</th>
+                                    <th>Giá nhập</th>
                                     <th>Giá bán</th>
                                     <th>Giá sale</th>
                                     <th>SL</th>
@@ -403,7 +392,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 @php
                                     $vBuy  = (float)($v->price_buy  ?? 0);
                                     $vSale = (float)($v->price_sale ?? 0);
-                                    $vWarn = ($vSale > 0 && $vSale < $vBuy);
+                                    $vWarn = ($vSale > 0 && $vSale >= $vBuy);
                                 @endphp
                                 <tr>
                                     <td>
@@ -417,10 +406,15 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </td>
                                     <td>{{ $v->type ?? '—' }}</td>
                                     <td>{{ $v->volume ?? '—' }}</td>
+                                    <td class="text-muted fw-semibold">{{ number_format($v->price_cost ?? 0, 0, ',', '.') }}₫</td>
                                     <td class="text-success fw-semibold">{{ number_format($vBuy, 0, ',', '.') }}₫</td>
                                     <td class="{{ $vWarn ? 'text-danger fw-semibold' : 'text-primary fw-semibold' }}">
-                                        {{ number_format($vSale, 0, ',', '.') }}₫
-                                        @if ($vWarn)<i class="bi bi-exclamation-triangle-fill text-danger" title="Giá sale < Giá bán"></i>@endif
+                                        @if($vSale > 0)
+                                            {{ number_format($vSale, 0, ',', '.') }}₫
+                                            @if ($vWarn)<i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Giá sale phải nhỏ hơn giá bán"></i>@endif
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
                                     </td>
                                     <td>
                                         @if ((int)$v->qty === 0)
@@ -441,6 +435,13 @@ document.addEventListener('DOMContentLoaded', function () {
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+            @else
+            <div class="card mb-4">
+                <div class="card-body text-center py-4">
+                    <p class="text-muted mb-2"><i class="bi bi-layers display-6 d-block mb-2"></i>Chưa có biến thể nào</p>
+                    <a href="{{ route('admin.product.edit', $product->id) }}" class="btn btn-primary btn-sm">Thêm biến thể & giá</a>
                 </div>
             </div>
             @endif

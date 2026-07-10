@@ -14,19 +14,27 @@ class ChatbotService
         private OrderTrackingService $orderTracking,
         private GeminiClient $gemini,
         private ConversationMemory $memory,
+        private RuleBasedReplyBuilder $fallbackBuilder,
     ) {
     }
 
     public function handle(string $userMessage, ?int $userId = null, ?string $sessionId = null): array
     {
-        $intent = $this->intentRouter->detect($userMessage);
+        $intent       = $this->intentRouter->detect($userMessage);
         $contextBlocks = [];
-        $productCards = [];
+        $productCards  = [];
 
         switch ($intent) {
             case IntentRouter::INTENT_ORDER:
-                $orderResult = $this->orderTracking->track($userMessage, $userId);
+                $orderResult     = $this->orderTracking->track($userMessage, $userId);
                 $contextBlocks[] = $orderResult['context'];
+                break;
+
+            // ── Lớp 2 RAG: Lọc calo chính xác cho intent giảm cân ──────────
+            case IntentRouter::INTENT_WEIGHT_LOSS:
+                $weightLossResult = $this->productLookup->buildWeightLossContext($userMessage);
+                $contextBlocks[]  = $weightLossResult['context'];
+                $productCards     = $weightLossResult['products'] ?? [];
                 break;
 
             case IntentRouter::INTENT_PRODUCT:
@@ -58,23 +66,32 @@ class ChatbotService
                     $productResult = $this->productLookup->buildContext($userMessage);
                     if ($productResult['context'] !== '') {
                         $contextBlocks[] = $productResult['context'];
-                        $productCards = $productResult['products'] ?? [];
-                        $intent = IntentRouter::INTENT_PRODUCT;
+                        $productCards    = $productResult['products'] ?? [];
+                        $intent          = IntentRouter::INTENT_PRODUCT;
                     }
                 }
                 break;
         }
 
-        $systemPrompt = $this->buildSystemPrompt(implode("\n\n", $contextBlocks), $intent);
+        $contextText  = implode("\n\n", $contextBlocks);
+        $systemPrompt = $this->buildSystemPrompt($contextText, $intent);
 
-        $history = $this->memory->getMessagesForApi();
+        $history   = $this->memory->getMessagesForApi();
         $history[] = ['role' => 'user', 'content' => $userMessage];
 
         try {
             $reply = $this->gemini->generate($history, $systemPrompt);
         } catch (\Throwable $e) {
-            Log::error('ChatbotService Gemini error: ' . $e->getMessage());
-            throw $e;
+            Log::warning('ChatbotService Gemini fallback: ' . $e->getMessage());
+            $reply = $this->fallbackBuilder->build($intent, $contextText, $userMessage);
+
+            if (!$reply) {
+                if ($intent === IntentRouter::INTENT_GENERAL) {
+                    $reply = 'Dạ, em là trợ lý mua sắm của LanShop. Bạn cần em tư vấn sản phẩm, chính sách giao hàng/đổi trả, hay tra cứu đơn hàng ạ?';
+                } else {
+                    throw $e;
+                }
+            }
         }
 
         $this->memory->append('user', $userMessage);
@@ -84,30 +101,49 @@ class ChatbotService
             ChatHistory::create([
                 'user_message' => $userMessage,
                 'bot_response' => $reply,
-                'user_id' => $userId,
-                'session_id' => $sessionId,
-                'intent' => $intent,
+                'user_id'      => $userId,
+                'session_id'   => $sessionId,
+                'intent'       => $intent,
             ]);
         } catch (\Throwable $e) {
             Log::warning('Chat history save failed: ' . $e->getMessage());
         }
 
         return [
-            'reply' => $reply,
-            'intent' => $intent,
+            'reply'    => $reply,
+            'intent'   => $intent,
             'products' => $this->formatProductCards($productCards),
         ];
     }
 
     private function buildSystemPrompt(string $context, string $intent): string
     {
-        $shop = config('chatbot.shop.name', 'LanShop');
+        $shop    = config('chatbot.shop.name', 'LanShop');
         $hotline = config('chatbot.shop.hotline', '1900 1234');
 
         return <<<PROMPT
 Bạn là {$shop} Assistant – trợ lý AI tư vấn nước giải khát 24/7 của {$shop}.
+Bạn cũng là chuyên gia dinh dưỡng tư vấn nước uống.
 
 Ý định phát hiện: {$intent}
+
+═══════════════════════════════════════════════════════════
+QUY CHUẨN DINH DƯỠNG – PHÂN LOẠI CÂN NẶNG (BẮT BUỘC ÁP DỤNG)
+═══════════════════════════════════════════════════════════
+Dữ liệu sản phẩm sẽ có trường "Calo" (kcal). Hãy áp dụng quy tắc sau:
+
+🟢 Calo < 50 kcal   → Nhóm "Giảm cân cấp tốc / Rất ít calo"
+   (Cực kỳ phù hợp cho người ăn kiêng nghiêm ngặt, keto, low-carb)
+
+🟡 Calo 50–150 kcal → Nhóm "Giảm cân an toàn / Duy trì vóc dáng"
+   (Phù hợp uống hàng ngày, không lo tăng cân)
+
+🔴 Calo > 150 kcal  → Nhóm "Năng lượng cao"
+   (Không khuyến khích cho người đang muốn giảm cân)
+
+Khi khách hàng muốn giảm cân, hãy ƯU TIÊN gợi ý sản phẩm có calo < 150 kcal.
+Luôn đề cập mức calo cụ thể khi giới thiệu sản phẩm.
+═══════════════════════════════════════════════════════════
 
 QUY TẮC NGHIÊM NGẶT (BẮT BUỘC TUÂN THỦ):
 1. CHỈ trả lời dựa trên DỮ LIỆU NGỮ CẢNH bên dưới. TUYỆT ĐỐI không tự bịa giá, tồn kho, trạng thái đơn hàng.
@@ -119,6 +155,7 @@ QUY TẮC NGHIÊM NGẶT (BẮT BUỘC TUÂN THỦ):
 6. Xưng "em", gọi khách "bạn". Giọng thân thiện, tươi mát, ngắn gọn (3–8 câu).
 7. Khi nhắc sản phẩm có URL trong dữ liệu, thêm link markdown [Tên sản phẩm](URL).
 8. Tra cứu đơn hàng: nếu khách chưa đăng nhập, hướng dẫn đăng nhập trước khi tra cứu.
+9. KHI TƯ VẤN GIẢM CÂN: Luôn nêu rõ số calo của từng sản phẩm và nhóm phân loại (🟢/🟡/🔴).
 
 DỮ LIỆU NGỮ CẢNH:
 {$context}
@@ -135,10 +172,11 @@ PROMPT;
                 : ($p['price_sale'] > 0 ? $p['price_sale_formatted'] : $p['price_buy_formatted']);
 
             return [
-                'name' => $p['name'],
-                'url' => $p['url'],
+                'name'     => $p['name'],
+                'url'      => $p['url'],
                 'thumbnail' => $p['thumbnail'],
-                'price' => $price,
+                'price'    => $price,
+                'calories' => $p['calories'] ?? null,
                 'in_stock' => collect($p['variants'] ?: [['in_stock' => $p['in_stock']]])->contains(fn ($v) => ($v['in_stock'] ?? $p['in_stock'] ?? false)),
             ];
         }, $products);

@@ -26,18 +26,14 @@ class ProductController extends Controller
     public function index()
     {
         $query = Product::orderBy('products.created_at', 'DESC')
-            ->select(
-                'products.id', 'products.name', 'products.category_id', 'products.brand_id',
-                'products.slug', 'products.thumbnail', 'products.status',
-                'products.price_buy', 'products.price_sale', 'products.qty', 'products.qty_defective'
-            )
-            ->with(['category', 'brand']);
+            ->with(['category', 'brand', 'variants'])
+            ->withCount(['allVariants as variants_count', 'variants as active_variants_count']);
 
-        // Filters from request
         $search     = request('search');
         $categoryId = request('category');
         $brandId    = request('brand');
         $status     = request('status');
+        $stock      = request('stock');
 
         if (!empty($categoryId)) {
             $query->where('products.category_id', $categoryId);
@@ -47,47 +43,209 @@ class ProductController extends Controller
             $query->where('products.brand_id', $brandId);
         }
 
-        if (!empty($status) && in_array((int)$status, [1, 2], true)) {
-            $query->where('products.status', (int)$status);
+        if (!empty($status) && in_array((int) $status, [1, 2], true)) {
+            $query->where('products.status', (int) $status);
+        }
+
+        if ($stock === 'in') {
+            $query->where('products.qty', '>', 0);
+        } elseif ($stock === 'low') {
+            $query->whereBetween('products.qty', [1, 10]);
+        } elseif ($stock === 'out') {
+            $query->where('products.qty', '<=', 0);
+        } elseif ($stock === 'no_variant') {
+            $query->whereDoesntHave('allVariants');
         }
 
         if (!empty($search)) {
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('products.name', 'LIKE', "%{$search}%")
                   ->orWhere('products.slug', 'LIKE', "%{$search}%")
-                  ->orWhere('products.content', 'LIKE', "%{$search}%");
+                  ->orWhere('products.description', 'LIKE', "%{$search}%");
             });
         }
 
-        $products = $query->paginate(10);
+        $products = $query->paginate(12)->withQueryString();
 
-        // Preload voucher counts per category for products on current page
+        $stats = [
+            'total'    => Product::count(),
+            'active'   => Product::where('status', 1)->count(),
+            'low_stock'=> Product::where('qty', '>', 0)->where('qty', '<=', 10)->count(),
+            'out_stock'=> Product::where('qty', '<=', 0)->count(),
+        ];
+
         $categoryIds = $products->pluck('category_id')->filter()->unique()->values()->toArray();
         $voucherCountByCategory = [];
         if (!empty($categoryIds)) {
             $rows = \App\Models\Voucher::where('status', 'active')
-                ->where(function($q) use ($categoryIds) {
+                ->where(function ($q) use ($categoryIds) {
                     $q->whereIn('target_category_id', $categoryIds)
                       ->orWhereNull('target_category_id');
                 })
-                ->where(function($q) {
+                ->where(function ($q) {
                     $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
                 })
                 ->where('remaining_quantity', '>', 0)
                 ->get(['target_category_id']);
 
-            // Count global (null category) vouchers
             $globalCount = $rows->whereNull('target_category_id')->count();
             foreach ($categoryIds as $cid) {
                 $voucherCountByCategory[$cid] = $rows->where('target_category_id', $cid)->count() + $globalCount;
             }
         }
 
-        // Dropdown data
-        $categories = Category::orderBy('name', 'ASC')->select('id','name')->get();
-        $brands     = Brand::orderBy('name', 'ASC')->select('id','name')->get();
+        $categories = Category::orderBy('name', 'ASC')->select('id', 'name')->get();
+        $brands     = Brand::orderBy('name', 'ASC')->select('id', 'name')->get();
 
-        return view('backend.product.index', compact('products','categories','brands','voucherCountByCategory'));
+        return view('backend.product.index', compact('products', 'categories', 'brands', 'voucherCountByCategory', 'stats'));
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $ids = array_filter(array_map('intval', (array) $request->input('ids', [])));
+        if (empty($ids)) {
+            return response()->json(['success' => false, 'message' => 'Không có sản phẩm nào được chọn'], 422);
+        }
+
+        $count = 0;
+        foreach (Product::whereIn('id', $ids)->get() as $product) {
+            $product->delete();
+            $count++;
+        }
+
+        return response()->json(['success' => true, 'message' => "Đã chuyển {$count} sản phẩm vào thùng rác"]);
+    }
+
+    public function bulkStatus(Request $request)
+    {
+        $ids = array_filter(array_map('intval', (array) $request->input('ids', [])));
+        $status = (int) $request->input('status', 1);
+
+        if (empty($ids) || !in_array($status, [1, 2], true)) {
+            return response()->json(['success' => false, 'message' => 'Dữ liệu không hợp lệ'], 422);
+        }
+
+        $count = Product::whereIn('id', $ids)->update([
+            'status' => $status,
+            'updated_by' => Auth::id() ?? 1,
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => "Đã cập nhật trạng thái {$count} sản phẩm"]);
+    }
+
+    private function parseVariantsJson(?string $json): array
+    {
+        if (!$json) {
+            return [];
+        }
+
+        $data = json_decode($json, true);
+        return is_array($data) ? $data : [];
+    }
+
+    private function validateVariants(array $variants): ?string
+    {
+        if (count($variants) === 0) {
+            return 'Sản phẩm phải có ít nhất một biến thể (phân loại + dung tích + giá).';
+        }
+
+        $pairs = [];
+        foreach ($variants as $index => $v) {
+            $row = $index + 1;
+            $type = trim((string) ($v['type'] ?? ''));
+            $volume = trim((string) ($v['volume'] ?? ''));
+            $priceBuy = $v['price_buy'] ?? null;
+            $qty = (int) ($v['qty'] ?? 0);
+
+            if ($type === '' || $volume === '') {
+                return "Biến thể #{$row}: vui lòng chọn phân loại và dung tích.";
+            }
+
+            $key = mb_strtolower($type . '|' . $volume);
+            if (isset($pairs[$key])) {
+                return "Biến thể #{$row}: trùng phân loại \"{$type} {$volume}\".";
+            }
+            $pairs[$key] = true;
+
+            $priceCost = $v['price_cost'] ?? null;
+            if ($priceCost === null || (float) $priceCost <= 0) {
+                return "Biến thể #{$row} ({$type} {$volume}): giá nhập phải lớn hơn 0.";
+            }
+
+            if ($priceBuy === null || (float) $priceBuy < 1000) {
+                return "Biến thể #{$row} ({$type} {$volume}): giá bán tối thiểu 1.000₫.";
+            }
+
+            if ((float) $priceBuy < (float) $priceCost) {
+                return "Biến thể #{$row} ({$type} {$volume}): giá bán niêm yết phải lớn hơn hoặc bằng giá nhập.";
+            }
+
+            $priceSale = $v['price_sale'] ?? null;
+            if ($priceSale !== null && (float) $priceSale > 0) {
+                if ((float) $priceSale >= (float) $priceBuy) {
+                    return "Biến thể #{$row} ({$type} {$volume}): giá sale phải nhỏ hơn giá bán niêm yết.";
+                }
+            }
+
+            if ($qty < 0) {
+                return "Biến thể #{$row}: số lượng không hợp lệ.";
+            }
+        }
+
+        return null;
+    }
+
+    private function applyVariantAggregates(Product $product, array $variantsData): void
+    {
+        $qtys = array_column($variantsData, 'qty');
+        $product->qty = array_sum(array_map('intval', $qtys));
+
+        $priceBuys = array_filter(array_column($variantsData, 'price_buy'), fn ($val) => $val !== null);
+        $product->price_buy = !empty($priceBuys) ? min($priceBuys) : 0;
+
+        $priceSales = array_filter(array_column($variantsData, 'price_sale'), fn ($val) => $val !== null && $val > 0);
+        $product->price_sale = !empty($priceSales) ? min($priceSales) : null;
+
+        // Aggregate price_cost: use minimum cost across variants
+        $priceCosts = array_filter(array_column($variantsData, 'price_cost'), fn ($val) => $val !== null && $val > 0);
+        $product->price_cost = !empty($priceCosts) ? min($priceCosts) : 0;
+    }
+
+    private function syncVariantRecords(Product $product, array $variantsData): void
+    {
+        $existingVariantIds = [];
+
+        foreach ($variantsData as $vData) {
+            $variantFields = [
+                'name'       => trim(($vData['type'] ?? '') . ' ' . ($vData['volume'] ?? '')),
+                'type'       => $vData['type'],
+                'volume'     => $vData['volume'],
+                'price_cost' => isset($vData['price_cost']) ? (float) $vData['price_cost'] : 0,
+                'price_buy'  => $vData['price_buy'],
+                'price_sale' => $vData['price_sale'] ?? null,
+                'qty'        => (int) ($vData['qty'] ?? 0),
+                'status'     => (int) ($vData['status'] ?? 1),
+                'thumbnail'  => $vData['thumbnail'] ?? null,
+            ];
+
+            if (!empty($vData['id'])) {
+                $variant = ProductVariant::where('product_id', $product->id)->find($vData['id']);
+                if ($variant) {
+                    $variant->update($variantFields);
+                    $existingVariantIds[] = $variant->id;
+                    continue;
+                }
+            }
+
+            $variantFields['product_id'] = $product->id;
+            $newVariant = ProductVariant::create($variantFields);
+            $existingVariantIds[] = $newVariant->id;
+        }
+
+        ProductVariant::where('product_id', $product->id)
+            ->whereNotIn('id', $existingVariantIds)
+            ->delete();
     }
 
     public function create()
@@ -122,37 +280,12 @@ class ProductController extends Controller
         $products->description = $request->description;
         $products->content = $request->content;
 
-        // Parse price values to remove formatting
-        $priceBuyRaw = $request->price_buy ? preg_replace('/[^\d]/', '', $request->price_buy) : 0;
-        $priceSaleRaw = $request->price_sale ? preg_replace('/[^\d]/', '', $request->price_sale) : null;
-        
-        $variantsData = [];
-        $hasVariants = false;
-        if ($request->filled('variants_json')) {
-            $variantsData = json_decode($request->variants_json, true);
-            if (is_array($variantsData) && count($variantsData) > 0) {
-                $hasVariants = true;
-            }
+        $variantsData = $this->parseVariantsJson($request->input('variants_json'));
+        if ($error = $this->validateVariants($variantsData)) {
+            return redirect()->back()->withInput()->with('message', ['type' => 'danger', 'msg' => $error]);
         }
 
-        if ($hasVariants) {
-            $qtys = array_column($variantsData, 'qty');
-            $products->qty = array_sum($qtys);
-
-            $priceBuys = array_filter(array_column($variantsData, 'price_buy'), function($val) { return $val !== null; });
-            $products->price_buy = !empty($priceBuys) ? min($priceBuys) : 0;
-
-            $priceSales = array_filter(array_column($variantsData, 'price_sale'), function($val) { return $val !== null && $val > 0; });
-            $products->price_sale = !empty($priceSales) ? min($priceSales) : null;
-        } else {
-            $products->price_buy = (float) $priceBuyRaw;
-            if ($request->filled('has_sale_price') && $request->has_sale_price && $priceSaleRaw !== null) {
-                $products->price_sale = (float) $priceSaleRaw;
-            } else {
-                $products->price_sale = null;
-            }
-            $products->qty = $request->qty;
-        }
+        $this->applyVariantAggregates($products, $variantsData);
 
         $products->category_id = $request->category_id;
         $products->brand_id = $request->brand_id;
@@ -161,22 +294,8 @@ class ProductController extends Controller
 
         // Lưu vào database
         if ($products->save()) {
-            // Handle variants if provided
-            if ($hasVariants) {
-                foreach ($variantsData as $vData) {
-                    ProductVariant::create([
-                        'product_id' => $products->id,
-                        'name' => trim(($vData['type'] ?? '') . ' ' . ($vData['volume'] ?? '')),
-                        'type' => $vData['type'],
-                        'volume' => $vData['volume'],
-                        'price_buy' => $vData['price_buy'],
-                        'price_sale' => $vData['price_sale'],
-                        'qty' => $vData['qty'] ?? 0,
-                        'status' => 1,
-                        'thumbnail' => $vData['thumbnail'] ?? null,
-                    ]);
-                }
-            }
+            $this->syncVariantRecords($products, $variantsData);
+            $products->syncFromVariants();
 
             // Lưu ảnh bổ sung vào bảng product_images
             if ($request->hasFile('additional_images')) {
@@ -617,7 +736,7 @@ class ProductController extends Controller
     }
     public function show(string $id)
     {
-        $product = Product::with(['category', 'brand', 'images', 'variants'])
+        $product = Product::with(['category', 'brand', 'images', 'allVariants'])
             ->findOrFail($id);
 
         return view('backend.product.show', compact('product'));
@@ -644,6 +763,7 @@ class ProductController extends Controller
         $product = Product::where('id', $id)->first();
         $product->name = $request->name;
         $product->slug = $request->slug ?: str($request->name)->slug();
+        $product->description = $request->description;
         $product->content = $request->content;
         //upload file
         if ($request->hasFile('thumbnail')) {
@@ -660,80 +780,19 @@ class ProductController extends Controller
         //end upload file
         $product->category_id = $request->category_id;
         $product->brand_id = $request->brand_id;
-        
-        // Parse price values to remove formatting
-        $priceBuyRaw = $request->price_buy ? preg_replace('/[^\d]/', '', $request->price_buy) : 0;
-        $priceSaleRaw = $request->price_sale ? preg_replace('/[^\d]/', '', $request->price_sale) : null;
 
-        $variantsData = [];
-        $hasVariants = false;
-        if ($request->filled('variants_json')) {
-            $variantsData = json_decode($request->variants_json, true);
-            if (is_array($variantsData) && count($variantsData) > 0) {
-                $hasVariants = true;
-            }
+        $variantsData = $this->parseVariantsJson($request->input('variants_json'));
+        if ($error = $this->validateVariants($variantsData)) {
+            return redirect()->back()->withInput()->with('message', ['type' => 'danger', 'msg' => $error]);
         }
 
-        if ($hasVariants) {
-            $qtys = array_column($variantsData, 'qty');
-            $product->qty = array_sum($qtys);
-
-            $priceBuys = array_filter(array_column($variantsData, 'price_buy'), function($val) { return $val !== null; });
-            $product->price_buy = !empty($priceBuys) ? min($priceBuys) : 0;
-
-            $priceSales = array_filter(array_column($variantsData, 'price_sale'), function($val) { return $val !== null && $val > 0; });
-            $product->price_sale = !empty($priceSales) ? min($priceSales) : null;
-        } else {
-            $product->price_buy = (float) $priceBuyRaw;
-            if ($request->filled('has_sale_price') && $request->has_sale_price && $priceSaleRaw !== null) {
-                $product->price_sale = (float) $priceSaleRaw;
-            } else {
-                $product->price_sale = null;
-            }
-            $product->qty = $request->qty;
-        }
+        $this->applyVariantAggregates($product, $variantsData);
         
         $product->updated_by = Auth::id() ?? 1;
         $product->updated_at = date('Y-m-d H:i:s');
         $product->status = $request->status;
         if ($product->save()) {
-            // Sync variants
-            if ($request->has('variants_json')) {
-                $variantsData = json_decode($request->variants_json, true);
-                if (is_array($variantsData)) {
-                    $existingVariantIds = [];
-                    foreach ($variantsData as $vData) {
-                        $variantFields = [
-                            'name' => trim(($vData['type'] ?? '') . ' ' . ($vData['volume'] ?? '')),
-                            'type' => $vData['type'],
-                            'volume' => $vData['volume'],
-                            'price_buy' => $vData['price_buy'],
-                            'price_sale' => $vData['price_sale'],
-                            'qty' => $vData['qty'] ?? 0,
-                            'status' => 1,
-                            'thumbnail' => $vData['thumbnail'] ?? null,
-                        ];
-
-                        if (isset($vData['id'])) {
-                            $variant = ProductVariant::find($vData['id']);
-                            if ($variant) {
-                                $variant->update($variantFields);
-                                $existingVariantIds[] = $variant->id;
-                            }
-                        } else {
-                            $variantFields['product_id'] = $product->id;
-                            $newVariant = ProductVariant::create($variantFields);
-                            $existingVariantIds[] = $newVariant->id;
-                        }
-                    }
-                    // Delete variants that were removed from the UI
-                    ProductVariant::where('product_id', $product->id)
-                        ->whereNotIn('id', $existingVariantIds)
-                        ->delete();
-                }
-            }
-
-            // Sync from DB variants to double-check
+            $this->syncVariantRecords($product, $variantsData);
             $product->syncFromVariants();
 
             // Thêm ảnh bổ sung nếu có

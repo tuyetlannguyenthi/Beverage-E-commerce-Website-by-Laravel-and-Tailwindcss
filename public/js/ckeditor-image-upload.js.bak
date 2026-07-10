@@ -1,0 +1,204 @@
+/**
+ * CKEditor Image Upload Handler
+ * Support drag-drop and paste image
+ */
+
+(function() {
+    'use strict';
+
+    function setupImageUpload() {
+        if (typeof CKEDITOR === 'undefined') {
+            console.warn('CKEditor not loaded');
+            return;
+        }
+
+        CKEDITOR.on('instanceReady', function(evt) {
+            const editor = evt.editor;
+            const uploadUrl = document.querySelector('meta[name="upload-url"]')?.content || '/admin/upload/ckeditor';
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+            // Handle paste image
+            editor.attachListener(editor.editable(), 'contentDom', function() {
+                const editable = editor.editable().attachListener(
+                    editor.editable().getDocument(),
+                    'paste',
+                    function(evt) {
+                        handlePaste(evt, editor, uploadUrl, csrfToken);
+                    }
+                );
+            });
+
+            // Handle drag and drop
+            editor.on('contentDom', function() {
+                const editable = editor.editable();
+                const doc = editable.getDocument();
+                const body = editable.attachListener(
+                    doc,
+                    'dragover',
+                    function(evt) {
+                        evt.data.preventDefault();
+                        editable.getElement().style.backgroundColor = '#f0f8ff';
+                    }
+                );
+                editable.attachListener(
+                    doc,
+                    'dragleave',
+                    function(evt) {
+                        editable.getElement().style.backgroundColor = '';
+                    }
+                );
+                editable.attachListener(
+                    doc,
+                    'drop',
+                    function(evt) {
+                        handleDrop(evt, editor, uploadUrl, csrfToken);
+                    }
+                );
+            });
+        });
+    }
+
+    function handlePaste(evt, editor, uploadUrl, csrfToken) {
+        const clipboardData = evt.data.getClipboardData ? evt.data.getClipboardData() : window.clipboardData;
+        
+        if (!clipboardData) return;
+
+        const items = clipboardData.items || clipboardData.files;
+        
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            
+            if (item.kind === 'file' || item.type.indexOf('image') !== -1) {
+                const file = item.getAsFile ? item.getAsFile() : item;
+                
+                if (file && file.type.indexOf('image') !== -1) {
+                    evt.data.preventDefault();
+                    uploadImage(file, editor, uploadUrl, csrfToken);
+                }
+            }
+        }
+    }
+
+    function handleDrop(evt, editor, uploadUrl, csrfToken) {
+        evt.data.preventDefault();
+        
+        const dataTransfer = evt.data.getTarget().$;
+        const files = dataTransfer.files || dataTransfer.dataTransfer.files;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            
+            if (file.type.indexOf('image') !== -1) {
+                uploadImage(file, editor, uploadUrl, csrfToken);
+            }
+        }
+    }
+
+    function uploadImage(file, editor, uploadUrl, csrfToken) {
+        const formData = new FormData();
+        formData.append('upload', file);
+        formData.append('_token', csrfToken);
+
+        // Show loading indicator
+        showUploadProgress();
+
+        fetch(uploadUrl, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideUploadProgress();
+            
+            if (data.url) {
+                // Insert image into editor
+                const html = '<img src="' + data.url + '" alt="' + (data.fileName || 'Uploaded image') + '" />';
+                editor.insertHtml(html);
+                showMessage('✓ Tải ảnh lên thành công!', 'success');
+            } else if (data.error) {
+                showMessage('✗ Lỗi: ' + data.error.message, 'error');
+            }
+        })
+        .catch(error => {
+            hideUploadProgress();
+            console.error('Upload error:', error);
+            showMessage('✗ Lỗi tải lên: ' + error.message, 'error');
+        });
+    }
+
+    function showUploadProgress() {
+        let progress = document.getElementById('upload-progress');
+        if (!progress) {
+            progress = document.createElement('div');
+            progress.id = 'upload-progress';
+            progress.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #0d6efd;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 6px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+                z-index: 10000;
+            `;
+            progress.innerHTML = '<i class="bi bi-cloud-upload me-2"></i>Đang tải ảnh...';
+            document.body.appendChild(progress);
+        }
+    }
+
+    function hideUploadProgress() {
+        const progress = document.getElementById('upload-progress');
+        if (progress) {
+            progress.remove();
+        }
+    }
+
+    function showMessage(msg, type) {
+        const bgColor = type === 'success' ? '#198754' : '#dc3545';
+        const notif = document.createElement('div');
+        notif.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: ${bgColor};
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 10000;
+            animation: slideIn 0.3s ease;
+        `;
+        notif.innerHTML = msg;
+        document.body.appendChild(notif);
+
+        setTimeout(() => {
+            notif.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => notif.remove(), 300);
+        }, 3000);
+    }
+
+    // Initialize when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupImageUpload);
+    } else {
+        setupImageUpload();
+    }
+
+    // Inject CSS animation
+    const style = document.createElement('style');
+    style.innerHTML = `
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(400px); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+})();

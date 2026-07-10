@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Admin Dashboard') - Quản Lý Admin</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="upload-url" content="{{ route('admin.upload.ckeditor') }}">
     
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -464,6 +465,14 @@
         </a>
     </li>
 
+    <!-- Doanh Thu -->
+    <li class="nav-item">
+        <a class="nav-link {{ request()->is('admin/revenue*') ? 'active' : '' }}" href="{{ route('admin.revenue.index') }}">
+            <i class="bi bi-graph-up-arrow"></i>
+            Doanh Thu
+        </a>
+    </li>
+
     <!-- Voucher -->
     <li class="nav-item">
         <a class="nav-link {{ request()->is('admin/voucher*') ? 'active' : '' }}" href="{{ route('admin.voucher.index') }}">
@@ -477,6 +486,14 @@
         <a class="nav-link {{ request()->is('admin/brand*') ? 'active' : '' }}" href="{{ route('admin.brand.index') }}">
             <i class="bi bi-shop"></i>
             Shop / Brand
+        </a>
+    </li>
+
+    <!-- Đánh giá -->
+    <li class="nav-item">
+        <a class="nav-link {{ request()->is('admin/review*') ? 'active' : '' }}" href="{{ route('admin.review.index') }}">
+            <i class="bi bi-star"></i>
+            Đánh giá
         </a>
     </li>
             </ul>

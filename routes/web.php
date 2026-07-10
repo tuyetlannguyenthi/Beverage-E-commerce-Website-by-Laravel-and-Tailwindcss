@@ -37,10 +37,16 @@ use App\Http\Controllers\frontend\OrderController as SiteOrderController;
 use App\Http\Controllers\frontend\ProductFavoriteController;
 use App\Http\Controllers\frontend\ProductReviewController;
 use App\Http\Controllers\frontend\ChatbotController;
+use App\Http\Controllers\frontend\SubscriberController;
+use App\Http\Controllers\backend\FlashSaleController as AdminFlashSaleController;
+use App\Http\Controllers\frontend\FlashSaleController as FrontFlashSaleController;
 
+// Đăng ký nhận tin khuyến mãi (Newsletter)
+Route::post('/subscribe', [SubscriberController::class, 'subscribe'])->name('site.subscribe');
 
 // Đảm bảo dùng Route::post
 Route::post('/chat/send', [ChatbotController::class, 'handleChat'])->name('chat.send');
+Route::post('/chat/reset', [ChatbotController::class, 'resetChat'])->name('chat.reset');
 // Route Frontend
 Route::get('/shop', [SanphamController::class, 'index'])->name('site.shop');
 Route::get('/chat', [ChatbotController::class, 'index'])->name('site.chat.index');
@@ -57,6 +63,8 @@ Route::get('/tat-ca-san-pham', [SanphamController::class, 'index'])->name('site.
 Route::get('/search', [SanphamController::class, 'search'])->name('site.search');
 Route::get('/search/suggest', [SanphamController::class, 'suggest'])->name('site.search.suggest');
 Route::get('/san-pham-sale', [SanphamController::class, 'sale'])->name('site.product.sale');
+Route::get('/flash-sale', [FrontFlashSaleController::class, 'index'])->name('site.flash-sale.index');
+Route::post('/flash-sale/check', [FrontFlashSaleController::class, 'checkAvailability'])->name('site.flash-sale.check');
 
 // Trang chi tiết sản phẩm
 Route::get('/chi-tiet-san-pham/{slug}', [SanphamController::class, 'detail'])->name('site.product.detail');
@@ -175,6 +183,8 @@ Route::prefix('admin')->middleware('login-admin')->group(function () {
         Route::get('/export/sample', [AdminProductController::class, 'exportSampleCsv'])->name('admin.product.export.sample');
         Route::get('/import', [AdminProductController::class, 'importForm'])->name('admin.product.import.form');
         Route::post('/import/csv', [AdminProductController::class, 'importCsv'])->name('admin.product.import.csv');
+        Route::post('/bulk-delete', [AdminProductController::class, 'bulkDelete'])->name('admin.product.bulk.delete');
+        Route::post('/bulk-status', [AdminProductController::class, 'bulkStatus'])->name('admin.product.bulk.status');
         Route::get('/trash', [AdminProductController::class, 'trash'])->name('admin.product.trash');
         Route::get('/{product}/edit', [AdminProductController::class, 'edit'])->name('admin.product.edit');
         Route::put('/{product}/update', [AdminProductController::class, 'update'])->name('admin.product.update');
@@ -313,6 +323,34 @@ Route::prefix('admin')->middleware('login-admin')->group(function () {
         Route::get('/history', [App\Http\Controllers\backend\InventoryController::class, 'history'])->name('admin.inventory.history');
         Route::get('/variants/{productId}', [App\Http\Controllers\backend\InventoryController::class, 'getVariants'])->name('admin.inventory.variants');
         Route::post('/quick-update', [App\Http\Controllers\backend\InventoryController::class, 'quickUpdate'])->name('admin.inventory.quickUpdate');
+    });
+
+    // Revenue
+    Route::prefix('revenue')->group(function () {
+        Route::get('/', [App\Http\Controllers\backend\RevenueController::class, 'index'])->name('admin.revenue.index');
+        Route::get('/export', [App\Http\Controllers\backend\RevenueController::class, 'export'])->name('admin.revenue.export');
+        Route::post('/ai-analyze', [App\Http\Controllers\backend\RevenueController::class, 'aiAnalyze'])->name('admin.revenue.aiAnalyze');
+        Route::post('/ai-summary', [App\Http\Controllers\backend\RevenueController::class, 'aiSummary'])->name('admin.revenue.aiSummary');
+        Route::post('/ai-query', [App\Http\Controllers\backend\RevenueController::class, 'aiQuery'])->name('admin.revenue.aiQuery');
+        Route::post('/ai-anomaly', [App\Http\Controllers\backend\RevenueController::class, 'aiAnomaly'])->name('admin.revenue.aiAnomaly');
+        Route::post('/ai-forecast', [App\Http\Controllers\backend\RevenueController::class, 'aiForecast'])->name('admin.revenue.aiForecast');
+    });
+
+    // Flash Sale
+    Route::prefix('flash-sale')->group(function () {
+        Route::get('/', [AdminFlashSaleController::class, 'index'])->name('admin.flash-sale.index');
+        Route::post('/slots', [AdminFlashSaleController::class, 'storeSlot'])->name('admin.flash-sale.slots.store');
+        Route::post('/campaigns', [AdminFlashSaleController::class, 'storeCampaign'])->name('admin.flash-sale.campaigns.store');
+        Route::post('/campaigns/{campaign}/products', [AdminFlashSaleController::class, 'addProduct'])->name('admin.flash-sale.campaigns.products.store');
+        Route::post('/campaigns/{campaign}/status', [AdminFlashSaleController::class, 'updateStatus'])->name('admin.flash-sale.campaigns.status');
+    });
+
+    // Review management (Quản lý đánh giá)
+    Route::prefix('review')->group(function () {
+        Route::get('/', [\App\Http\Controllers\backend\ProductReviewController::class, 'index'])->name('admin.review.index');
+        Route::post('/{id}/reply', [\App\Http\Controllers\backend\ProductReviewController::class, 'reply'])->name('admin.review.reply');
+        Route::post('/{id}/toggle-status', [\App\Http\Controllers\backend\ProductReviewController::class, 'toggleStatus'])->name('admin.review.toggleStatus');
+        Route::delete('/{id}/destroy', [\App\Http\Controllers\backend\ProductReviewController::class, 'destroy'])->name('admin.review.destroy');
     });
 });
 

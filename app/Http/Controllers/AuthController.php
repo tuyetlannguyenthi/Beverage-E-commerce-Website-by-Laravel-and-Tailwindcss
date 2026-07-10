@@ -14,7 +14,7 @@ class AuthController extends Controller
         // Nếu đã đăng nhập rồi (từ frontend hoặc admin) và là admin → vào dashboard
         if (Auth::check()) {
             $user = Auth::user();
-            if ($user->roles === 'admin') {
+            if (strtolower((string) ($user->roles ?? '')) === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
             // Đã đăng nhập nhưng không phải admin → hiện thông báo
@@ -36,7 +36,7 @@ class AuthController extends Controller
             $user = Auth::user();
             
             // Kiểm tra quyền admin
-            if ($user->roles !== 'admin') {
+            if (strtolower((string) ($user->roles ?? '')) !== 'admin') {
                 Auth::logout();
                 return redirect()->route('admin.login')->with('error', 'Bạn không có quyền truy cập trang quản trị!');
             }
@@ -44,6 +44,7 @@ class AuthController extends Controller
             // Đồng bộ session cho cả frontend và admin
             $request->session()->put('username', $username);
             $request->session()->put('user_site', $user);
+            $request->session()->put('user_id', $user->id);
             $request->session()->regenerate();
             
             return redirect()->route('admin.dashboard');
@@ -57,7 +58,7 @@ class AuthController extends Controller
         // Nếu đã đăng nhập rồi → chuyển hướng
         if (Auth::check()) {
             $user = Auth::user();
-            if ($user->roles === 'admin') {
+            if (strtolower((string) ($user->roles ?? '')) === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
             return redirect()->route('site.home');
@@ -69,7 +70,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'username' => 'required|string|max:255|unique:users',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => ['required', 'string', 'max:255', new \App\Rules\ValidEmail(true)],
             'password' => 'required|string|min:8|confirmed',
         ], [
             'username.required' => 'Vui lòng nhập tên đăng nhập',
@@ -99,6 +100,7 @@ class AuthController extends Controller
         Auth::logout();
         session()->forget('username');
         session()->forget('user_site');
+        session()->forget('user_id');
         request()->session()->invalidate();
         request()->session()->regenerateToken();
         return redirect()->route('admin.login');

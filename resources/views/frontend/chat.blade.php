@@ -1,157 +1,97 @@
 <x-layout-site>
-    <x-slot:title>Tư Vấn Cửa Hàng - AI Chatbot</x-slot>
+    <x-slot:title>Tư vấn AI - LanShop Assistant</x-slot>
 
-    <!-- Main Container Layout hệt như form chat full screen -->
-    <div class="bg-gray-100 min-h-[calc(100vh-80px)] py-6 relative flex justify-center">
-        <!-- Wrapper chính form chat -->
-        <div class="w-full max-w-4xl bg-white shadow-lg rounded-lg flex flex-col h-[600px] border border-gray-200 overflow-hidden relative">
-            
-            <!-- Header Chat -->
-            <div class="bg-[#ee4d2d] h-[60px] flex items-center px-4 shrink-0 shadow relative z-10">
-                <!-- Avatar cửa hàng -->
-                <div class="w-[40px] h-[40px] bg-white rounded-full flex items-center justify-center font-bold text-[#ee4d2d] text-lg mr-3 shadow-inner">
-                    L
+    <div class="min-h-[calc(100vh-80px)] bg-gradient-to-br from-cyan-50 via-teal-50/30 to-white py-8">
+        <div class="container mx-auto max-w-3xl px-4">
+            <div class="overflow-hidden rounded-3xl border border-cyan-100/80 bg-white shadow-xl shadow-cyan-100/40">
+                <div class="flex items-center justify-between bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500 px-6 py-4 text-white">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-xl">💧</div>
+                        <div>
+                            <h1 class="text-lg font-bold">LanShop AI Assistant</h1>
+                            <p class="text-xs text-white/85">Tư vấn sản phẩm · Chính sách · Tra cứu đơn hàng</p>
+                        </div>
+                    </div>
+                    <span class="rounded-full bg-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">Online</span>
                 </div>
-                <div>
-                    <h2 class="text-white font-semibold text-[16px] tracking-wide relative">
-                        LanSHOP Assistant
-                        <span class="inline-block w-2 h-2 rounded-full bg-green-400 absolute ml-2 mt-1.5"></span>
-                    </h2>
-                    <p class="text-xs text-white/80">Chuyên gia tư vấn Đồ Uống</p>
-                </div>
-            </div>
 
-            <!-- Khung Chat -->
-            <div id="chat-box" class="flex-1 p-5 overflow-y-auto bg-[#fdfdfd] space-y-4">
-                
-                <!-- Tin nhắn mẫu từ Bot -->
-                <div class="flex items-start">
-                    <div class="w-8 h-8 rounded-full bg-[#ee4d2d] text-white flex justify-center items-center font-bold text-sm mr-3 shrink-0">L</div>
-                    <div class="bg-gray-100 max-w-[75%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-[14px] text-gray-800 shadow-sm">
-                        Chào bạn! Mình là trợ lý ảo của LanSHOP. Bạn cần tìm loại đồ uống gì để giải khát hôm nay ạ? Mình có thể gợi ý theo hương vị hoặc dung tích nhé!
+                <div id="chat-box" class="flex h-[520px] flex-col gap-3 overflow-y-auto bg-gradient-to-b from-slate-50 to-cyan-50/20 p-5">
+                    <div class="flex items-start gap-2 max-w-[85%]">
+                        <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-teal-500 text-sm text-white">💧</div>
+                        <div class="rounded-2xl rounded-tl-sm bg-white p-3 text-sm leading-relaxed text-slate-700 shadow-sm ring-1 ring-slate-100">
+                            Chào bạn! Em có thể tư vấn <strong>giá theo dung tích</strong>, <strong>chính sách đổi trả/giao hàng</strong>, hoặc <strong>tra cứu đơn #mã</strong> (cần đăng nhập). Bạn cần hỗ trợ gì ạ?
+                        </div>
                     </div>
                 </div>
 
-            </div>
+                <div id="typing-indicator" class="hidden border-t border-slate-100 bg-slate-50 px-6 py-2 text-xs text-slate-500">
+                    AI đang gõ<span class="ml-1 inline-flex gap-0.5"><span class="animate-bounce">.</span><span class="animate-bounce" style="animation-delay:.1s">.</span><span class="animate-bounce" style="animation-delay:.2s">.</span></span>
+                </div>
 
-            <!-- Vùng Input Chat -->
-            <div class="bg-white border-t p-3 shrink-0 flex items-center">
-                <input type="text" id="chat-input" placeholder="Nhập tin nhắn tư vấn..." 
-                    class="flex-1 bg-gray-100 border-none rounded-full h-[40px] px-4 text-[14px] focus:ring-1 focus:ring-[#ee4d2d] outline-none mr-3"
-                    onkeypress="handleEnter(event)">
-                
-                <button onclick="sendMessage()" class="w-[40px] h-[40px] rounded-full bg-[#ee4d2d] hover:bg-[#f05d40] flex items-center justify-center transition-colors text-white shadow-md focus:outline-none shrink-0" id="btn-send">
-                    <svg class="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                </button>
+                <div class="border-t border-slate-100 bg-white p-4">
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="chat-input" placeholder="VD: Sprite chai 500ml giá bao nhiêu?"
+                            class="flex-1 rounded-full border border-slate-200 bg-slate-50 px-5 py-3 text-sm focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100"
+                            onkeypress="if(event.key==='Enter') sendMessage()">
+                        <button type="button" onclick="sendMessage()" id="btn-send"
+                            class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-cyan-500 to-teal-500 text-white shadow-md transition hover:from-cyan-600 hover:to-teal-600 disabled:opacity-50">
+                            <svg class="ml-0.5 h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/></svg>
+                        </button>
+                    </div>
+                    <p class="mt-2 text-center text-[10px] text-slate-400">Dữ liệu giá & tồn kho lấy realtime từ SQL · Chính sách từ RAG</p>
+                </div>
             </div>
-
-            <!-- Nút loading ẩn -->
-            <div id="typing-indicator" class="hidden absolute bottom-[70px] left-14 bg-gray-100 text-gray-500 rounded-2xl rounded-tl-sm px-4 py-2 text-[12px] flex items-center shadow-sm">
-                Bot đang gõ
-                <span class="ml-2 flex space-x-1">
-                    <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
-                    <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce delay-75"></span>
-                    <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce delay-150"></span>
-                </span>
-            </div>
-            
         </div>
     </div>
 
-    <!-- Script xử lý Chat -->
     <x-slot:footer>
+        <script src="{{ asset('js/chatbot-widget.js') }}"></script>
         <script>
-            // Hàm cuộn xuống cuối khung chat
             function scrollToBottom() {
-                const chatBox = document.getElementById('chat-box');
-                chatBox.scrollTop = chatBox.scrollHeight;
-            }
-
-            function handleEnter(e) {
-                if (e.key === 'Enter') {
-                    sendMessage();
-                }
+                const box = document.getElementById('chat-box');
+                box.scrollTop = box.scrollHeight;
             }
 
             async function sendMessage() {
                 const input = document.getElementById('chat-input');
-                const message = input.value.trim();
-                const btnSend = document.getElementById('btn-send');
-                const chatBox = document.getElementById('chat-box');
-                const typingIndicator = document.getElementById('typing-indicator');
+                const btn = document.getElementById('btn-send');
+                const box = document.getElementById('chat-box');
+                const typing = document.getElementById('typing-indicator');
+                const msg = input.value.trim();
+                if (!msg) return;
 
-                if (!message) return;
-
-                // Khóa input
                 input.value = '';
                 input.disabled = true;
-                btnSend.disabled = true;
-
-                // Render User bubble
-                const userHtml = `
-                    <div class="flex items-end justify-end">
-                        <div class="bg-[#ee4d2d] max-w-[75%] rounded-2xl rounded-tr-sm px-4 py-2.5 text-[14px] text-white shadow-sm mr-3">
-                            ${message}
-                        </div>
-                        <div class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex justify-center items-center font-bold text-sm shrink-0">U</div>
-                    </div>
-                `;
-                chatBox.insertAdjacentHTML('beforeend', userHtml);
+                btn.disabled = true;
+                box.insertAdjacentHTML('beforeend', LanShopChatbot.renderUserMessage(msg));
                 scrollToBottom();
-
-                // Hiển thị typing...
-                typingIndicator.classList.remove('hidden');
+                typing.classList.remove('hidden');
 
                 try {
-                    const response = await fetch('{{ route("site.chat") }}', {
+                    const res = await fetch('{{ route("site.chat") }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
                         },
-                        body: JSON.stringify({ message: message })
+                        body: JSON.stringify({ message: msg, session_id: LanShopChatbot.getSessionId() }),
                     });
-                    
-                    const data = await response.json();
-                    
-                    let replyText = 'Xin lỗi, tôi chưa thể trả lời lúc này.';
-                    if (response.ok && data.reply) {
-                        replyText = data.reply;
-                        // Format the markdown a bit (basic bold)
-                        replyText = replyText.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
-                        replyText = replyText.replace(/\n/g, '<br>');
-                    } else if (data.error) {
-                        replyText = '<span class="text-red-500">' + data.error + '</span>';
+                    const data = await res.json();
+                    typing.classList.add('hidden');
+
+                    if (data.reply) {
+                        box.insertAdjacentHTML('beforeend', LanShopChatbot.renderBotMessage(data.reply, data.products));
+                    } else {
+                        throw new Error(data.error || 'Error');
                     }
-
-                    typingIndicator.classList.add('hidden');
-
-                    const botHtml = `
-                        <div class="flex items-start">
-                            <div class="w-8 h-8 rounded-full bg-[#ee4d2d] text-white flex justify-center items-center font-bold text-sm mr-3 shrink-0">L</div>
-                            <div class="bg-gray-100 max-w-[75%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-[14px] text-gray-800 shadow-sm leading-relaxed">
-                                ${replyText}
-                            </div>
-                        </div>
-                    `;
-                    chatBox.insertAdjacentHTML('beforeend', botHtml);
-                    
-                } catch (error) {
-                    typingIndicator.classList.add('hidden');
-                    const errHtml = `
-                        <div class="flex items-start">
-                            <div class="w-8 h-8 rounded-full bg-[#ee4d2d] text-white flex justify-center items-center font-bold text-sm mr-3 shrink-0">L</div>
-                            <div class="bg-gray-100 max-w-[75%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-[14px] text-red-500 shadow-sm">
-                                Lỗi kết nối mạng, vui lòng thử lại.
-                            </div>
-                        </div>
-                    `;
-                    chatBox.insertAdjacentHTML('beforeend', errHtml);
+                } catch (e) {
+                    typing.classList.add('hidden');
+                    box.insertAdjacentHTML('beforeend', `<div class="rounded-xl bg-rose-50 p-3 text-sm text-rose-600 ring-1 ring-rose-100">Lỗi kết nối AI. Vui lòng thử lại.</div>`);
                 }
 
-                // Mở lại input
                 input.disabled = false;
-                btnSend.disabled = false;
+                btn.disabled = false;
                 input.focus();
                 scrollToBottom();
             }

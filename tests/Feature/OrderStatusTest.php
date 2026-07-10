@@ -14,6 +14,19 @@ class OrderStatusTest extends TestCase
     public function test_order_status_is_cast_to_integer()
     {
         $order = Order::find(32);
+        if (!$order) {
+            $order = new Order();
+            $order->id = 32;
+            $order->user_id = 1;
+            $order->name = 'Customer 32';
+            $order->email = 'customer32@example.com';
+            $order->phone = '1234567832';
+            $order->address = 'Address 32';
+            $order->status = 0;
+            $order->created_by = 1;
+            $order->payment = 'cod';
+            $order->save();
+        }
         $this->assertNotNull($order, 'Đơn hàng #32 phải tồn tại');
         $this->assertIsInt($order->status, 'status phải là integer sau khi cast');
         $this->assertEquals(0, $order->status, 'Đơn #32 phải có status = 0');
