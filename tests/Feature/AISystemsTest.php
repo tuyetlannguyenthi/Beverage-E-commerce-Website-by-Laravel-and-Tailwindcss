@@ -46,6 +46,33 @@ class AISystemsTest extends TestCase
     }
 
     /** @test */
+    public function revenue_ai_summary_falls_back_when_gemini_is_unavailable()
+    {
+        $admin = User::factory()->create(['roles' => 'admin', 'status' => 1]);
+
+        $this->app->instance(
+            \App\Services\Chatbot\GeminiClient::class,
+            new class {
+                public function generate(array $messages, string $systemPrompt): string
+                {
+                    throw new \RuntimeException('Gemini unavailable');
+                }
+            }
+        );
+
+        $response = $this->actingAs($admin)->postJson(route('admin.revenue.aiSummary'), [
+            'date_range' => '7days'
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $summary = $response->json('summary');
+        $this->assertIsString($summary);
+        $this->assertStringContainsStringIgnoringCase('doanh thu', $summary);
+    }
+
+    /** @test */
     public function revenue_ai_supports_all_analysis_types()
     {
         $admin = User::factory()->create(['roles' => 'admin']);

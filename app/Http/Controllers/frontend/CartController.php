@@ -147,7 +147,7 @@ class CartController extends Controller
         
         // Check if this is an AJAX request
         if ($request->ajax() || $request->wantsJson()) {
-            $cartCount = array_sum(array_column($cart, 'qty'));
+            $cartCount = count($cart);
             return response()->json([
                 'success' => true,
                 'message' => 'Thêm sản phẩm vào giỏ hàng thành công',
@@ -323,6 +323,20 @@ class CartController extends Controller
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error("Failed to send order confirmation email: " . $e->getMessage());
             }
+
+            app(\App\Services\N8nWebhookService::class)->dispatch('order-created', [
+                'order' => [
+                    'id' => $order->id,
+                    'name' => $order->name,
+                    'email' => $order->email,
+                    'phone' => $order->phone,
+                    'address' => $order->address,
+                    'payment' => $order->payment,
+                    'status' => $order->status,
+                    'status_label' => \App\Models\Order::statusMap()[$order->status] ?? 'Unknown',
+                    'shipping_fee' => $order->shipping_fee,
+                ],
+            ]);
         }
 
         return redirect()->route('site.orders.show', ['id' => $order->id])->with('success', 'Đơn hàng #' . $order->id . ' đã được đặt thành công!');
@@ -616,6 +630,20 @@ class CartController extends Controller
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error("Failed to send order confirmation email: " . $e->getMessage());
             }
+
+            app(\App\Services\N8nWebhookService::class)->dispatch('order-created', [
+                'order' => [
+                    'id' => $order->id,
+                    'name' => $order->name,
+                    'email' => $order->email,
+                    'phone' => $order->phone,
+                    'address' => $order->address,
+                    'payment' => $order->payment,
+                    'status' => $order->status,
+                    'status_label' => \App\Models\Order::statusMap()[$order->status] ?? 'Unknown',
+                    'shipping_fee' => $order->shipping_fee,
+                ],
+            ]);
         }
 
         return redirect()->route('site.orders.show', ['id' => $order->id])

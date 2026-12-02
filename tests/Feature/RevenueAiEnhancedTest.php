@@ -33,22 +33,23 @@ class RevenueAiEnhancedTest extends TestCase
         parent::setUp();
 
         // Create admin user using existing schema (users table has username/fullname, not name)
-        $this->admin = User::where('roles', 'admin')->first();
-        if (!$this->admin) {
-            $this->admin = new User();
-            $this->admin->username = 'testadmin_' . time();
-            $this->admin->fullname = 'Test Admin AI';
-            $this->admin->email = 'testadmin_' . time() . '@example.com';
-            $this->admin->password = bcrypt('password');
-            $this->admin->roles = 'admin';
-            $this->admin->status = 1;
-            $this->admin->gender = 'male';
-            $this->admin->thumbnail = '';
-            $this->admin->phone = '0900000001';
-            $this->admin->address = 'Test Address';
-            $this->admin->created_by = 1;
-            $this->admin->save();
+        $admin = User::where('roles', 'admin')->first();
+        if (!$admin) {
+            $admin = new User();
+            $admin->username = 'testadmin_' . time();
+            $admin->fullname = 'Test Admin AI';
+            $admin->email = 'testadmin_' . time() . '@example.com';
+            $admin->password = bcrypt('password');
+            $admin->roles = 'admin';
+            $admin->status = 1;
+            $admin->gender = 'male';
+            $admin->thumbnail = '';
+            $admin->phone = '0900000001';
+            $admin->address = 'Test Address';
+            $admin->created_by = 1;
+            $admin->save();
         }
+        $this->admin = $admin;
 
         $this->seedRevenueHistory();
     }

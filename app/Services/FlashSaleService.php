@@ -19,6 +19,13 @@ class FlashSaleService
             ];
         }
 
+        if ($quantity > $flashSaleProduct->available_stock) {
+            return [
+                'allowed' => false,
+                'message' => 'Số lượng yêu cầu vượt quá tồn kho còn lại trong flash sale.',
+            ];
+        }
+
         $purchases = FlashSaleUserPurchase::where('flash_sale_product_id', $flashSaleProduct->id)
             ->where('user_id', $userId)
             ->sum('quantity');

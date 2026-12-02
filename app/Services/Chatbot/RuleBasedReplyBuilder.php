@@ -10,6 +10,7 @@ class RuleBasedReplyBuilder
             IntentRouter::INTENT_POLICY => $this->buildPolicyReply($context),
             IntentRouter::INTENT_PRODUCT => $this->buildProductReply($context),
             IntentRouter::INTENT_ORDER => $this->buildOrderReply($context),
+            IntentRouter::INTENT_WEIGHT_LOSS => $this->buildWeightLossReply($context),
             default => null,
         };
     }
@@ -67,6 +68,21 @@ class RuleBasedReplyBuilder
         }
 
         return trim($reply);
+    }
+
+    private function buildWeightLossReply(string $context): ?string
+    {
+        if (str_contains($context, 'Không tìm thấy')) {
+            return 'Dạ, hiện tại em chưa tìm thấy sản phẩm phù hợp với nhu cầu giảm cân. Bạn có thể cho em biết mức calo hoặc loại đồ uống bạn muốn để em gợi ý thêm nhé!';
+        }
+
+        if (preg_match_all('/Sản phẩm: (.+?) \(ID:/u', $context, $matches)) {
+            $products = array_slice(array_unique($matches[1]), 0, 3);
+            $list = implode(', ', array_map(fn ($name) => "**{$name}**", $products));
+            return "Dạ, em thấy một số lựa chọn phù hợp cho mục tiêu giảm cân với mức calo phù hợp, gồm {$list}. Bạn có thể xem chi tiết và giá ở danh sách sản phẩm bên dưới ạ!";
+        }
+
+        return 'Dạ, em có một số gợi ý phù hợp cho mục tiêu giảm cân với mức calo phù hợp. Bạn xem danh sách sản phẩm bên dưới để chọn loại phù hợp nhất nhé!';
     }
 
     private function buildOrderReply(string $context): ?string

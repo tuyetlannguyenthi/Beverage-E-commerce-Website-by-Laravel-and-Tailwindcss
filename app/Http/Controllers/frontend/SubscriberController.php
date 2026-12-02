@@ -64,6 +64,17 @@ class SubscriberController extends Controller
             Log::error("Failed to send welcome newsletter email to {$email}: " . $e->getMessage());
         }
 
+        app(\App\Services\N8nWebhookService::class)->dispatch('subscriber-created', [
+            'subscriber' => [
+                'email' => $email,
+                'created_at' => $subscriber->created_at?->toIso8601String(),
+            ],
+            'voucher' => [
+                'code' => $voucher->code,
+                'value' => (float) $voucher->value,
+            ],
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => 'Đăng ký thành công! Vui lòng kiểm tra Gmail để nhận mã giảm giá 50k chào mừng nhé!'

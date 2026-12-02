@@ -342,6 +342,7 @@ Route::prefix('admin')->middleware('login-admin')->group(function () {
         Route::post('/slots', [AdminFlashSaleController::class, 'storeSlot'])->name('admin.flash-sale.slots.store');
         Route::post('/campaigns', [AdminFlashSaleController::class, 'storeCampaign'])->name('admin.flash-sale.campaigns.store');
         Route::post('/campaigns/{campaign}/products', [AdminFlashSaleController::class, 'addProduct'])->name('admin.flash-sale.campaigns.products.store');
+        Route::post('/campaigns/{campaign}/products/bulk', [AdminFlashSaleController::class, 'addProductsBulk'])->name('admin.flash-sale.campaigns.products.bulk');
         Route::post('/campaigns/{campaign}/status', [AdminFlashSaleController::class, 'updateStatus'])->name('admin.flash-sale.campaigns.status');
     });
 

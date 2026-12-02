@@ -86,11 +86,7 @@ class ChatbotService
             $reply = $this->fallbackBuilder->build($intent, $contextText, $userMessage);
 
             if (!$reply) {
-                if ($intent === IntentRouter::INTENT_GENERAL) {
-                    $reply = 'Dạ, em là trợ lý mua sắm của LanShop. Bạn cần em tư vấn sản phẩm, chính sách giao hàng/đổi trả, hay tra cứu đơn hàng ạ?';
-                } else {
-                    throw $e;
-                }
+                $reply = $this->buildFallbackReply($intent);
             }
         }
 
@@ -114,6 +110,17 @@ class ChatbotService
             'intent'   => $intent,
             'products' => $this->formatProductCards($productCards),
         ];
+    }
+
+    private function buildFallbackReply(string $intent): string
+    {
+        return match ($intent) {
+            IntentRouter::INTENT_WEIGHT_LOSS => 'Dạ, em đang không thể kết nối AI lúc này, nhưng em vẫn có thể gợi ý sản phẩm phù hợp cho nhu cầu giảm cân. Bạn xem danh sách sản phẩm bên dưới hoặc hỏi lại sau nhé!',
+            IntentRouter::INTENT_PRODUCT => 'Dạ, em đang không thể kết nối AI lúc này. Bạn có thể cho em tên sản phẩm hoặc nhu cầu để em tìm giúp nhé!',
+            IntentRouter::INTENT_POLICY => 'Dạ, em đang không thể kết nối AI lúc này. Bạn có thể xem chính sách ở phần thông tin hoặc liên hệ hotline 1900 1234 để được hỗ trợ nhé!',
+            IntentRouter::INTENT_ORDER => 'Dạ, em đang không thể kết nối AI lúc này. Bạn có thể cung cấp mã đơn hàng hoặc đăng nhập để em tra cứu giúp nhé!',
+            default => 'Dạ, em là trợ lý mua sắm của LanShop. Bạn cần em tư vấn sản phẩm, chính sách giao hàng/đổi trả, hay tra cứu đơn hàng ạ?',
+        };
     }
 
     private function buildSystemPrompt(string $context, string $intent): string

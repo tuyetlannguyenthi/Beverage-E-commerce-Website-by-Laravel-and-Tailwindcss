@@ -41,6 +41,16 @@ class ChatbotController extends Controller
         try {
             $result = $this->chatbot->handle($userMessage, $userId, $sessionId);
 
+            app(\App\Services\N8nWebhookService::class)->dispatch('chat-message', [
+                'chat' => [
+                    'session_id' => $sessionId,
+                    'user_id' => $userId,
+                    'message' => $userMessage,
+                    'intent' => $result['intent'] ?? null,
+                    'reply' => $result['reply'] ?? null,
+                ],
+            ]);
+
             return response()->json([
                 'reply' => $result['reply'],
                 'intent' => $result['intent'],

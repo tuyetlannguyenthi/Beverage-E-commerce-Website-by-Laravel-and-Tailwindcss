@@ -1,0 +1,111 @@
+{
+  "id": "beverage-ecommerce-event-hub-v2",
+  "name": "Beverage Ecommerce - Event Hub",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ecommerce/order-created",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "order-created-webhook",
+      "webhookId": "b3e1c8f2-1a20-4e0d-a701-000000000001",
+      "name": "Order Created Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-600, -160]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ecommerce/order-status-changed",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "order-status-webhook",
+      "webhookId": "b3e1c8f2-1a20-4e0d-a701-000000000002",
+      "name": "Order Status Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-600, 40]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ecommerce/subscriber-created",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "subscriber-webhook",
+      "webhookId": "b3e1c8f2-1a20-4e0d-a701-000000000003",
+      "name": "Subscriber Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-600, 240]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ecommerce/chat-message",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "chat-webhook",
+      "webhookId": "b3e1c8f2-1a20-4e0d-a701-000000000004",
+      "name": "Chat Message Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-600, 440]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nreturn [{ json: { accepted: true, event: body.event ?? 'unknown', occurred_at: body.occurred_at ?? new Date().toISOString() } }];"
+      },
+      "id": "normalize-event",
+      "name": "Normalize Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-260, 140]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: true, event: $json.event } }}",
+        "options": {}
+      },
+      "id": "respond-success",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [60, 140]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Order Created Webhook": {
+      "main": [[{"node": "Normalize Event", "type": "main", "index": 0}]]
+    },
+    "Order Status Webhook": {
+      "main": [[{"node": "Normalize Event", "type": "main", "index": 0}]]
+    },
+    "Subscriber Webhook": {
+      "main": [[{"node": "Normalize Event", "type": "main", "index": 0}]]
+    },
+    "Chat Message Webhook": {
+      "main": [[{"node": "Normalize Event", "type": "main", "index": 0}]]
+    },
+    "Normalize Event": {
+      "main": [[{"node": "Respond Success", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ecommerce-events-v1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

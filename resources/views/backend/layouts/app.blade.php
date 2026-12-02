@@ -373,6 +373,26 @@
                 <a href="{{ route('admin.order.index') }}" class="btn btn-sm btn-outline-secondary">
                     <i class="bi bi-cart me-1"></i> Đơn hàng
                 </a>
+
+                @auth
+                    <div class="dropdown">
+                        <a class="btn btn-sm btn-outline-dark dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i>
+                            {{ Auth::user()->fullname ?? Auth::user()->username ?? 'Tài khoản' }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ route('admin.logout') }}">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                @else
+                    <a href="{{ route('admin.login') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-person-circle me-1"></i> Đăng nhập
+                    </a>
+                @endauth
             </div>
         </div>
     </nav>

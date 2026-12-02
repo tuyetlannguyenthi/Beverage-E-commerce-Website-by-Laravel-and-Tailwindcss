@@ -345,16 +345,29 @@ class OrderController extends Controller
                 'created_by' => Auth::id() ?? 1
             ]);
 
+            $statusLabel = Order::statusMap()[$newStatus] ?? 'Không xác định';
+            $statusNote = $request->reason ?? '';
+
             // Gửi email thông báo trạng thái mới cho khách hàng
             if ($order->email) {
                 try {
-                    $statusLabel = Order::statusMap()[$newStatus] ?? 'Không xác định';
-                    $statusNote = $request->reason ?? '';
                     \Illuminate\Support\Facades\Mail::to($order->email)->send(new \App\Mail\OrderStatusChangedMail($order, $statusLabel, $statusNote));
                 } catch (\Exception $e) {
                     \Illuminate\Support\Facades\Log::error("Failed to send order status changed email: " . $e->getMessage());
                 }
             }
+
+            app(\App\Services\N8nWebhookService::class)->dispatch('order-status-changed', [
+                'order' => [
+                    'id' => $order->id,
+                    'name' => $order->name,
+                    'email' => $order->email,
+                    'old_status' => $oldStatus,
+                    'new_status' => $newStatus,
+                    'status_label' => $statusLabel,
+                    'note' => $statusNote,
+                ],
+            ]);
 
             return response()->json(['success' => true, 'message' => 'Cập nhật trạng thái thành công']);
         }

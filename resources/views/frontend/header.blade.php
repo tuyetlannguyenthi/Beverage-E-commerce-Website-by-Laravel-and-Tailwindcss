@@ -246,16 +246,16 @@
 
                         @php
                             $cart = session()->get('cart', []);
-                            $totalQuantity = array_sum(array_column($cart, 'qty'));
+                            $cartItemCount = count($cart);
                         @endphp
 
                         <span id="cart-badge-container"
-                            class="absolute top-0.5 right-0.5 flex h-6 w-6 {{ $totalQuantity > 0 ? '' : 'hidden' }}">
+                            class="absolute top-0.5 right-0.5 flex h-6 w-6 {{ $cartItemCount > 0 ? '' : 'hidden' }}">
                             <span
                                 class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-40"></span>
                             <span
                                 class="cart-count relative inline-flex rounded-full h-5 w-5 bg-white text-[12px] md:text-sm text-sky-600 font-extrabold items-center justify-center shadow-md">
-                                {{ $totalQuantity }}
+                                {{ $cartItemCount }}
                             </span>
                         </span>
                     </a>

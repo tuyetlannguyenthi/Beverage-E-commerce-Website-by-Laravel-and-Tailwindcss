@@ -8,6 +8,7 @@ use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -1195,17 +1196,35 @@ PROMPT;
 
         } catch (\Throwable $e) {
             Log::error('aiAnalyze: ' . $e->getMessage());
+
+            $fallbackAnalysis = <<<ANALYSIS
+## Phân tích tài chính dự phòng
+- Doanh thu thuần trong kỳ là **{$this->formatCurrency($grossRevenue)}** với lợi nhuận gộp **{$this->formatCurrency($grossProfit)}**.
+- Biên lợi nhuận đạt **{$this->formatPercent($profitMargin)}**; số lượng đơn hàng là **{$orderCount}** với AOV **{$this->formatCurrency($aov)}**.
+- Hệ thống AI đang bận, nên bản phân tích này được tạo từ dữ liệu nội bộ và cần được đối chiếu với báo cáo chi tiết trước khi ra quyết định.
+ANALYSIS;
+
             return response()->json([
-                'success' => false,
-                'message' => 'Hệ thống CFO AI đang bận. Vui lòng thử lại sau giây lát!',
-                'error' => config('app.debug') ? $e->getMessage() : null
-            ], 500);
+                'success' => true,
+                'analysis' => $fallbackAnalysis,
+                'message' => 'Hệ thống AI đang bận, đã dùng bản phân tích dự phòng từ dữ liệu nội bộ.'
+            ]);
         }
     }
 
     private function jsonEncodePretty($data)
     {
         return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    }
+
+    private function formatCurrency($value): string
+    {
+        return number_format((float) $value, 0, ',', '.') . '₫';
+    }
+
+    private function formatPercent($value): string
+    {
+        return rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',') . '%';
     }
 
     /**
@@ -1461,12 +1480,21 @@ PROMPT;
             ]);
 
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('aiSummary failed: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('aiSummary fallback: ' . $e->getMessage());
+
+            $fallbackSummary = <<<SUMMARY
+## Tóm tắt điều hành
+- Doanh thu thuần trong kỳ là **{$this->formatCurrency($currentStats['netRevenue'])}**, so với kỳ trước tăng/giảm **{$this->formatPercent($grossGrowth)}** về doanh thu tổng và **{$this->formatPercent($netGrowth)}** về doanh thu thuần.
+- Số lượng đơn hàng đạt **{$currentStats['orderCount']}**, với AOV là **{$this->formatCurrency($currentStats['aov'])}**; mức tăng/giảm so với kỳ trước là **{$this->formatPercent($orderGrowth)}** đơn hàng và **{$this->formatPercent($aovGrowth)}** AOV.
+- Biên lợi nhuận gộp đạt **{$currentStats['profitMargin']}%**; sản phẩm/danh mục nổi bật nhất là **{$currentStats['topProductName']}** với doanh thu **{$this->formatCurrency($currentStats['topProductRevenue'])}**.
+- Khuyến nghị nhanh: tập trung tối ưu chi phí và tăng giá trị đơn hàng để duy trì lợi nhuận ổn định trong kỳ tới.
+SUMMARY;
+
             return response()->json([
-                'success' => false,
-                'message' => 'Hệ thống sinh báo cáo tóm tắt đang bận. Vui lòng thử lại sau!',
-                'error' => config('app.debug') ? $e->getMessage() : null
-            ], 500);
+                'success' => true,
+                'summary' => $fallbackSummary,
+                'message' => 'Hệ thống AI đang bận, đã dùng bản tóm tắt dự phòng từ dữ liệu nội bộ.'
+            ]);
         }
     }
 

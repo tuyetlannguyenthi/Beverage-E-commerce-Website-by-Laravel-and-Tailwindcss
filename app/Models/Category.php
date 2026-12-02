@@ -10,6 +10,8 @@ class Category extends Model
     use SoftDeletes;
 
     protected $table = 'categories';
+    
+    protected $fillable = ['name', 'slug', 'parent_id', 'status', 'sort_order', 'description', 'thumbnail', 'image', 'created_by', 'updated_by'];
 
     public function products(): HasMany
     {

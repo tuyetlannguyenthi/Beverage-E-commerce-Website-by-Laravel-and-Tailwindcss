@@ -488,10 +488,7 @@
                 <span>hoặc</span>
             </div>
 
-            <p class="login-footer">
-                Bạn chưa có tài khoản?
-                <a href="{{ route('admin.register') }}">Đăng ký ngay</a>
-            </p>
+            
 
             <div style="text-align: center; margin-top: 16px;">
                 <a href="{{ route('site.home') }}" class="back-home">
